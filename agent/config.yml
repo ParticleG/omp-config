@@ -77,6 +77,8 @@ providers:
   autoThinkingMaxEffort: max
   openaiWebsockets: auto
   fetch: auto
+  cacheRetention: long
+  cacheWarming: "off"
 contextPromotion:
   enabled: false
 advisor:
@@ -140,7 +142,7 @@ speech:
 speechgen:
   enabled: true
 tui:
-  mouse: true
+  mouse: false
 tier:
   advisor: inherit
 modelPresets:

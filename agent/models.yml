@@ -36,40 +36,6 @@ providers:
     apiKey: STUDIO26F_API_KEY
     api: openai-responses
     models:
-      - id: intern-s2
-        name: 书生-S2
-        reasoning: true
-        thinking:
-          mode: effort
-          efforts: [low, medium, high]
-          requiresEffort: true
-        supportsTools: true
-        input: [text, image]
-        contextWindow: 256000
-        maxTokens: 128000
-      - id: Atria-Dawn-Preview
-        name: Atria Dawn Preview
-        # The official model card also reports 256K context and text-only input.
-        reasoning: true
-        thinking:
-          mode: effort
-          efforts: [low, medium, high]
-          requiresEffort: true
-        supportsTools: true
-        input: [text]
-        contextWindow: 256000
-        maxTokens: 128000
-      - id: Agents-A1
-        name: Agents A1
-        reasoning: true
-        thinking:
-          mode: effort
-          efforts: [low, medium, high]
-          requiresEffort: true
-        supportsTools: true
-        input: [text, image]
-        contextWindow: 256000
-        maxTokens: 128000
       - id: deepseek-flash
         name: DeepSeek-V4.1-Flash-1017
         reasoning: true
@@ -86,19 +52,6 @@ providers:
           statefulResponses: false
           supportsReasoningSummary: false
           supportsImageDetailOriginal: true
-      - id: glm-5.3
-        name: GLM-5.3
-        reasoning: true
-        thinking:
-          mode: effort
-          efforts: [low, high, max]
-          defaultLevel: max
-          requiresEffort: true
-        supportsTools: true
-        input: [text]
-        contextWindow: 1000000
-        maxTokens: 131072
-      # Metadata mirrors the bundled moonshot entry for kimi-k3.1-pro.
       - id: kimi-k3.1-pro
         name: Kimi K3.1 Pro
         reasoning: true

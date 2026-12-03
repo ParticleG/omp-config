@@ -1,21 +1,55 @@
 {
   "$schema": "https://raw.githubusercontent.com/can1357/oh-my-pi/main/packages/coding-agent/src/config/mcp-schema.json",
   "mcpServers": {
+    "gpu-roster": {
+      "type": "http",
+      "url": "https://roster.dev-supranett.space/mcp",
+      "oauth": {
+        "clientId": "gpu-roster-agent",
+        "redirectUri": "http://127.0.0.1:17654/callback",
+        "scope": "roster:read roster:write roster:admin"
+      }
+    },
     "blender": {
       "command": "uvx",
-      "args": ["--python", "3.11", "blender-mcp"],
-      "env": { "UV_PYTHON_PREFERENCE": "only-managed" }
+      "args": [
+        "--python",
+        "3.11",
+        "blender-mcp"
+      ],
+      "env": {
+        "UV_PYTHON_PREFERENCE": "only-managed"
+      }
     },
     "boss-agent-cli": {
       "type": "stdio",
       "command": "/home/particleg/.local/bin/boss-mcp",
-      "args": ["--platform", "zhipin", "--role", "candidate"],
+      "args": [
+        "--platform",
+        "zhipin",
+        "--role",
+        "candidate"
+      ],
+      "timeout": 120000
+    },
+    "figma": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "figma-developer-mcp@0.13.2",
+        "--stdio"
+      ],
+      "env": {
+        "FIGMA_API_KEY": "${FIGMA_API_KEY}"
+      },
       "timeout": 120000
     },
     "himalaya": {
       "type": "stdio",
       "command": "node",
-      "args": ["/home/particleg/.local/share/himalaya-mcp/himalaya-mcp-plugin/dist/index.js"],
+      "args": [
+        "/home/particleg/.local/share/himalaya-mcp/himalaya-mcp-plugin/dist/index.js"
+      ],
       "timeout": 60000
     }
   }
