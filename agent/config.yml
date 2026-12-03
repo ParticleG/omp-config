@@ -16,6 +16,7 @@ compaction:
   methodOrder:
     - remote
     - soft
+  experimentalContextManagement: true
 task:
   maxConcurrency: 32
   maxRecursionDepth: 2
@@ -32,6 +33,10 @@ task:
   isolation:
     enabled: true
   enableEffort: true
+  structured: false
+  autoParallel: suggest
+  perCallModel: eval
+  workerThreads: 8
 web_search:
   enabled: true
 lsp:
