@@ -1,16 +1,16 @@
 modelRoles:
-  advisor: claude-opus-5-5:xhigh
-  commit: claude-opus-5-5:medium
-  default: claude-fable-5-2:medium
-  plan: claude-fable-5-2:high
-  slow: claude-opus-5-5:xhigh
+  advisor: gpt-6.2-astra:xhigh
+  commit: gpt-6.2-sol:high
+  default: gpt-6.2-sol:xhigh
+  plan: gpt-6.2-astra:xhigh
+  slow: gpt-6.2-astra:xhigh
   smol: deepseek-flash:max
-  task: claude-opus-5-5:auto
+  task: gpt-6.2-sol:auto
   tiny: "@smol"
   vision: kimi-k3.1-pro:max
   web: web/exa
   judge: kimi-k3.1-pro:max
-defaultThinkingLevel: high
+defaultThinkingLevel: xhigh
 compaction:
   enabled: true
   methodOrder:

@@ -37,12 +37,12 @@ providers:
     api: openai-responses
     models:
       - id: deepseek-flash
-        name: DeepSeek-V4.1-Flash-1017
+        name: DeepSeek V4.1 Flash 1017
         reasoning: true
         thinking:
           mode: effort
           efforts: [low, high, max]
-          defaultLevel: high
+          defaultLevel: max
           requiresEffort: false
         supportsTools: true
         input: [text, image]
@@ -52,6 +52,30 @@ providers:
           statefulResponses: false
           supportsReasoningSummary: false
           supportsImageDetailOriginal: true
+      - id: ergo
+        name: Ergo
+        reasoning: true
+        thinking:
+          mode: effort
+          efforts: [high]
+          defaultLevel: high
+          requiresEffort: false
+        supportsTools: true
+        input: [text]
+        contextWindow: 1048576
+        maxTokens: 131072
+      - id: ernie-5.5-flash-preview
+        name: ERNIE 5.5 Flash Preview
+        reasoning: true
+        thinking:
+          mode: effort
+          efforts: [low, medium, high]
+          defaultLevel: high
+          requiresEffort: true
+        supportsTools: true
+        input: [text]
+        contextWindow: 1048576
+        maxTokens: 131072
       - id: kimi-k3.1-pro
         name: Kimi K3.1 Pro
         reasoning: true
@@ -65,7 +89,6 @@ providers:
         contextWindow: 1048576
         maxTokens: 131072
         compat:
-          # The gateway discards previous_response_id history; replay full context.
           statefulResponses: false
       # - id: claude-opus-5-5
       #   name: Claude Opus 5.5
