@@ -13,11 +13,9 @@ modelRoles:
 defaultThinkingLevel: xhigh
 compaction:
   enabled: true
-  methodOrder:
-    - remote
-    - soft
   experimentalContextManagement: true
   idleEnabled: false
+  thresholdPercent: -1
 task:
   maxConcurrency: 32
   maxRecursionDepth: 2
