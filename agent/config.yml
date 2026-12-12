@@ -183,17 +183,17 @@ modelPresets:
     defaultThinkingLevel: high
   gpt-best:
     modelRoles:
-      advisor: gpt-6.2-astra:xhigh
-      commit: gpt-6.2-sol:high
-      default: gpt-6.2-sol:xhigh
-      plan: gpt-6.2-astra:xhigh
-      slow: gpt-6.2-astra:xhigh
-      smol: deepseek-flash:max
-      task: gpt-6.2-sol:auto
+      advisor: gpt-6.3-astra:xhigh
+      commit: gpt-6.3-astra:medium
+      default: gpt-6.3-astra:high
+      plan: gpt-6.3-astra:max
+      slow: gpt-6.3-astra:xhigh
+      smol: gpt-6.3-astra:low
+      task: gpt-6.3-astra:auto
       tiny: "@smol"
-      vision: kimi-k3.1-pro:max
+      vision: gpt-6.3-astra:medium
       web: web/exa
-      judge: kimi-k3.1-pro:max
+      judge: gpt-6.3-astra:medium
     defaultThinkingLevel: xhigh
 update:
   auto: false
