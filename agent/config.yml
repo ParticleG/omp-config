@@ -17,6 +17,7 @@ compaction:
     - remote
     - soft
   experimentalContextManagement: true
+  idleEnabled: false
 task:
   maxConcurrency: 32
   maxRecursionDepth: 2
@@ -71,6 +72,7 @@ display:
 autoResume: false
 startup:
   checkUpdate: false
+  showSplash: true
 setupVersion: 3
 memory:
   backend: hindsight
