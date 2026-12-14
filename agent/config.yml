@@ -1,16 +1,16 @@
 modelRoles:
-  advisor: gpt-6.3-astra:xhigh
-  commit: gpt-6.3-astra:medium
-  default: gpt-6.3-astra:high
-  plan: gpt-6.3-astra:max
-  slow: gpt-6.3-astra:xhigh
-  smol: gpt-6.3-astra:low
-  task: gpt-6.3-astra:auto
+  advisor: claude-opus-5-5:xhigh
+  commit: claude-opus-5-5:medium
+  default: claude-fable-5-2:medium
+  plan: claude-fable-5-2:high
+  slow: claude-fable-5-2:high
+  smol: claude-opus-5-5:low
+  task: claude-opus-5-5:auto
   tiny: "@smol"
-  vision: gpt-6.3-astra:medium
+  vision: claude-sonnet-5-5:high
   web: web/exa
-  judge: gpt-6.3-astra:medium
-defaultThinkingLevel: xhigh
+  judge: claude-opus-5-5:low
+defaultThinkingLevel: high
 compaction:
   enabled: true
   experimentalContextManagement: true
@@ -169,13 +169,13 @@ modelPresets:
       commit: claude-opus-5-5:medium
       default: claude-fable-5-2:medium
       plan: claude-fable-5-2:high
-      slow: claude-opus-5-5:xhigh
-      smol: deepseek-flash:max
+      slow: claude-fable-5-2:high
+      smol: claude-opus-5-5:low
       task: claude-opus-5-5:auto
       tiny: "@smol"
-      vision: kimi-k3.1-pro:max
+      vision: claude-sonnet-5-5:high
       web: web/exa
-      judge: kimi-k3.1-pro:max
+      judge: claude-opus-5-5:low
     defaultThinkingLevel: high
   gpt-best:
     modelRoles:
