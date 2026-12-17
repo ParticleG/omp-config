@@ -1,6 +1,13 @@
 {
   "sources": [
     {
+      "id": "a-minos",
+      "type": "keeper",
+      "baseUrl": "https://cpa.a-minos.org/keeper",
+      "passwordEnv": "AMINOS_CPA_KEEPER_PASSWORD",
+      "refresh": false
+    },
+    {
       "id": "studio26f",
       "type": "keeper",
       "baseUrl": "https://cpa.studio26f.org:8443/keeper",
@@ -9,17 +16,18 @@
       "refresh": false
     },
     {
-      "id": "a-minos",
+      "id": "supranett",
       "type": "keeper",
-      "baseUrl": "https://cpa.a-minos.org/keeper",
-      "passwordEnv": "AMINOS_CPA_KEEPER_PASSWORD",
+      "baseUrl": "https://cpa.dev-supranett.space/keeper",
+      "passwordEnv": "SUPRANETT_CPA_KEEPER_PASSWORD",
+      "providers": ["codex"],
       "refresh": false
     }
   ],
   "modelMappings": [
     {
       "provider": "openai-codex",
-      "source": "studio26f",
+      "source": "supranett",
       "quotaProvider": "codex"
     },
     {

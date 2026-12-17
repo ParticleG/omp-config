@@ -7,7 +7,7 @@
       "oauth": {
         "clientId": "gpu-roster-agent",
         "redirectUri": "http://127.0.0.1:17654/callback",
-        "scope": "roster:read roster:write roster:admin"
+        "scope": "roster:read roster:write roster:admin offline_access"
       }
     },
     "blender": {

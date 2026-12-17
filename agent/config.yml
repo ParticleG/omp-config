@@ -1,16 +1,16 @@
 modelRoles:
-  advisor: claude-opus-5-5:xhigh
-  commit: claude-opus-5-5:medium
-  default: claude-fable-5-2:medium
-  plan: claude-fable-5-2:high
-  slow: claude-fable-5-2:high
-  smol: claude-opus-5-5:low
-  task: claude-opus-5-5:auto
+  advisor: gpt-6.3-astra:xhigh
+  commit: gpt-6.3-astra:medium
+  default: gpt-6.3-astra:high
+  plan: gpt-6.3-astra:max
+  slow: gpt-6.3-astra:xhigh
+  smol: gpt-6.3-astra:low
+  task: gpt-6.3-astra:auto
   tiny: "@smol"
-  vision: claude-sonnet-5-5:high
+  vision: gpt-6.3-astra:medium
   web: web/exa
-  judge: claude-opus-5-5:low
-defaultThinkingLevel: high
+  judge: gpt-6.3-astra:medium
+defaultThinkingLevel: xhigh
 compaction:
   enabled: true
   experimentalContextManagement: true
@@ -61,8 +61,18 @@ statusLine:
   transparent: true
 display:
   shimmer: classic
-  showTokenUsage: true
   subagentLivePreview: true
+  usage:
+    items:
+      - turn.time
+      - turn.tokens
+      - turn.cost
+      - request.stamp
+      - request.input
+      - request.output
+      - request.cache
+      - request.ttft
+      - request.rate
 autoResume: false
 startup:
   checkUpdate: false
@@ -198,3 +208,4 @@ disassembler:
 spelling:
   autocomplete: auto
 symbolPreset: nerd
+modelPreset: gpt-best

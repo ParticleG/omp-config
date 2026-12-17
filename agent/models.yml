@@ -26,10 +26,12 @@ providers:
         kind: image
   openai-codex:
     # baseUrl: https://cpa.studio26f.org:8443/backend-api
-    baseUrl: https://cpa.a-minos.org/backend-api
+    # baseUrl: https://cpa.a-minos.org/backend-api
+    baseUrl: https://cpa.dev-supranett.space/backend-api
     auth: apiKey
     # apiKey: STUDIO26F_API_KEY
-    apiKey: AMINOS_API_KEY
+    # apiKey: AMINOS_API_KEY
+    apiKey: SUPRANETT_API_KEY
   cpa-studio26f:
     baseUrl: https://cpa.studio26f.org:8443/v1
     auth: apiKey
@@ -37,7 +39,7 @@ providers:
     api: openai-responses
     models:
       - id: deepseek-flash
-        name: DeepSeek V4.1 Flash 1017
+        name: DeepSeek V4.1 Flash 1214
         reasoning: true
         thinking:
           mode: effort
