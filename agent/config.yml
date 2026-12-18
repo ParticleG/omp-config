@@ -16,6 +16,14 @@ compaction:
   experimentalContextManagement: true
   idleEnabled: false
   thresholdPercent: -1
+  methodOrder:
+    - remote
+    - snapcompact
+    - spotlight
+    - shake
+    - smolscan
+    - soft
+    - handoff
 task:
   maxConcurrency: 32
   maxRecursionDepth: 2
@@ -209,3 +217,6 @@ spelling:
   autocomplete: auto
 symbolPreset: nerd
 modelPreset: gpt-best
+spotlight:
+  experiment:
+    enabled: true
