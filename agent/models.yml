@@ -25,15 +25,15 @@ providers:
       - id: gemini-3.1-flash-image
         kind: image
   openai-codex:
-    # baseUrl: https://cpa.studio26f.org:8443/backend-api
+    # baseUrl: https://cpa.studio26f.org/backend-api
     # baseUrl: https://cpa.a-minos.org/backend-api
     baseUrl: https://cpa.dev-supranett.space/backend-api
     auth: apiKey
     # apiKey: STUDIO26F_API_KEY
     # apiKey: AMINOS_API_KEY
     apiKey: SUPRANETT_API_KEY
-  cpa-studio26f:
-    baseUrl: https://cpa.studio26f.org:8443/v1
+  cpa-office-wdkig:
+    baseUrl: https://cpa.office.wdkig.com:8443/v1
     auth: apiKey
     apiKey: STUDIO26F_API_KEY
     api: openai-responses

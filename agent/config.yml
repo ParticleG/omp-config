@@ -61,8 +61,8 @@ modelProviderOrder:
   - anthropic
   - openai-codex
   - antigravity
-  - deepseek
-  - cpa-studio26f
+  - cpa-office-wdkig
+  - stencil
 statusLine:
   preset: nerd
   separator: powerline-thin
@@ -216,7 +216,7 @@ disassembler:
 spelling:
   autocomplete: auto
 symbolPreset: nerd
-modelPreset: gpt-best
+modelPreset: claude-budget
 spotlight:
   experiment:
     enabled: true
