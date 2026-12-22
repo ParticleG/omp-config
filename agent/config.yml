@@ -1,16 +1,3 @@
-modelRoles:
-  advisor: gpt-6.3-astra:xhigh
-  commit: gpt-6.3-astra:medium
-  default: gpt-6.3-astra:high
-  plan: gpt-6.3-astra:max
-  slow: gpt-6.3-astra:xhigh
-  smol: gpt-6.3-astra:low
-  task: gpt-6.3-astra:auto
-  tiny: "@smol"
-  vision: gpt-6.3-astra:medium
-  web: web/exa
-  judge: gpt-6.3-astra:medium
-defaultThinkingLevel: xhigh
 compaction:
   enabled: true
   experimentalContextManagement: true
@@ -169,31 +156,31 @@ tier:
 modelPresets:
   claude-best:
     modelRoles:
-      advisor: claude-fable-5-2:high
-      commit: claude-fable-5-2:low
-      default: claude-opus-5-5:xhigh
-      plan: claude-fable-5-2:xhigh
-      slow: claude-fable-5-2:xhigh
-      smol: deepseek-flash:max
-      task: claude-fable-5-2:auto
+      advisor: claude-fable-5-6:xhigh
+      commit: claude-opus-5-6:high
+      default: claude-opus-5-6:xhigh
+      plan: claude-opus-5-6:max
+      slow: claude-opus-5-6:max
+      smol: claude-opus-5-6:low
+      task: claude-opus-5-6:auto
       tiny: "@smol"
-      vision: kimi-k3.1-pro:max
+      vision: claude-opus-5-6:low
       web: web/exa
-      judge: kimi-k3.1-pro:max
+      judge: claude-opus-5-6:low
     defaultThinkingLevel: xhigh
   claude-budget:
     modelRoles:
-      advisor: claude-opus-5-5:xhigh
-      commit: claude-opus-5-5:medium
-      default: claude-fable-5-2:medium
-      plan: claude-fable-5-2:high
-      slow: claude-fable-5-2:high
-      smol: claude-opus-5-5:low
-      task: claude-opus-5-5:auto
+      advisor: gpt-6.3-astra:max
+      commit: claude-opus-5-6:medium
+      default: claude-opus-5-6:high
+      plan: claude-opus-5-6:xhigh
+      slow: claude-opus-5-6:xhigh
+      smol: claude-opus-5-6:low
+      task: claude-opus-5-6:auto
       tiny: "@smol"
-      vision: claude-sonnet-5-5:high
+      vision: gpt-6.3-astra:medium
       web: web/exa
-      judge: claude-opus-5-5:low
+      judge: gpt-6.3-astra:medium
     defaultThinkingLevel: high
   gpt-best:
     modelRoles:
@@ -202,7 +189,7 @@ modelPresets:
       default: gpt-6.3-astra:high
       plan: gpt-6.3-astra:max
       slow: gpt-6.3-astra:xhigh
-      smol: gpt-6.3-astra:low
+      smol: gpt-6.1-terra:xhigh
       task: gpt-6.3-astra:auto
       tiny: "@smol"
       vision: gpt-6.3-astra:medium
