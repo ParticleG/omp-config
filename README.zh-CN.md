@@ -58,8 +58,8 @@ Git 只跟踪手工维护的文件：设置、模型路由、提示词文件、�
    | 变量 | 使用方 |
    |---|---|
    | `AMINOS_API_KEY` | `agent/models.yml` 中的 `anthropic` 与 `antigravity` provider |
-   | `STUDIO26F_API_KEY` | `openai-codex` 与 `cpa-studio26f` provider；`hindsight/compose.yaml` 中 Hindsight 使用的 LLM |
-   | `DEEPSEEK_API_KEY`（或 `/login`） | `smol`、`tiny`、`judge` 角色背后的内置 `deepseek` provider |
+   | `SUPRANETT_API_KEY` | `openai-codex` provider |
+   | `STUDIO26F_API_KEY` | `cpa-office-wdkig` provider；`hindsight/compose.yaml` 中 Hindsight 使用的 LLM |
    | `OMP_SESSION_WEBHOOK_URL`、`OMP_SESSION_WEBHOOK_TOKEN` | 可选；启用 [webhook-notifier](#agenthookspostwebhook-notifierts) |
    | `EDGEONE_API_KEY` | 可选；`zhuque` 技能调用 EdgeOne Makers 时使用 |
 
@@ -85,7 +85,7 @@ Git 只跟踪手工维护的文件：设置、模型路由、提示词文件、�
 |---|---|---|
 | `name` | `fixer` | `task` 调用中使用的 agent 名称（`"agent": "fixer"`） |
 | `description` | “Fast execution specialist …” | 显示在 `task` 工具的 agent 列表中，父模型据此挑选 agent |
-| `model` | `[pi/smol]` | `pi/` 是角色别名的旧前缀（等同 `@smol`），因此模型经由 `modelRoles.smol` 解析，当前为 `deepseek-flash` |
+| `model` | `[pi/smol]` | `pi/` 是角色别名的旧前缀（等同 `@smol`），因此模型经由 `smol` 角色解析（当前生效的 `claude-budget` 预设下为 `claude-opus-5-5:low`） |
 | `thinkingLevel` | `low` | 声明的推理档位。由于开启了 `task.enableEffort`，调用方为单个任务传入的 `effort`（`lo`/`med`/`hi`）在启动时优先 |
 | `spawns` | `[scout]` | `fixer` 可以再启动的 agent：内置的只读探索 agent `scout`，用于在任务中查找代码 |
 
@@ -249,21 +249,26 @@ omp 在 `agent/tools/` 中发现的自定义工具工厂（`CustomToolFactory`�
 
 全局设置层。项目 `.omp/config.yml`、`--config` 覆盖层以及环境变量和 CLI 覆盖都位于它之上；上层的数组会整体替换而不是追加。本文件共设置 68 个键：39 个修改了内置默认值，29 个与默认值相同，用于在上游默认值变化时固定行为。
 
-### 模型角色（`modelRoles`）
+### 模型角色（`modelRoles`、`modelPresets`）
 
-| 角色 | 选择器 | 用途 | 原因 |
-|---|---|---|---|
-| `default` | `gpt-6.1-sol:max` | 主对话模型 | 在 Codex 模型中，GPT-6.1 Sol 的默认上下文窗口最大（50 万 token，其余为 27.2 万），标价处于中档（每百万 token 输入 2 美元、输出 10 美元）；主编码循环使用 `max` 档位 |
-| `task` | `gpt-6.1-sol:auto` | `task` 子代理的默认模型 | 与 `default` 同一模型；`:auto` 让 omp 的分类器按回合选择档位，最高到 `max`（见 `providers.autoThinkingMaxEffort`），避免常规子任务承担 `max` 档的延迟 |
-| `plan` | `gpt-6-astra:max` | Plan Mode | GPT-6 Astra 是目录中最贵的模型（标价为 GPT-6.1 Sol 的 5 倍），用在推理质量比调用量更重要的地方 |
-| `slow` | `gpt-6-astra:max` | 深度推理角色，属于模型切换循环（`smol` → `default` → `slow`） | 同 `plan` |
-| `advisor` | `gpt-6-astra:max` | 审阅主回合的 advisor（`advisor.enabled`） | 由另一个更强的模型审阅主模型的工作，得到独立的第二意见 |
-| `commit` | `gpt-6.1-sol:xhigh` | 生成提交信息与更新 changelog（`omp commit`） | 强模型，档位比 `max` 低一级以控制延迟 |
-| `vision` | `gpt-6.1-sol:xhigh` | 图像分析，例如 `read screenshot.png?q=…` | GPT-6.1 Sol 支持图像输入；`xhigh` 控制延迟 |
-| `smol` | `deepseek-flash:max` | 快速廉价角色：prewalk 交接目标、`fixer` agent、增强语音改写、`tiny` 的指向目标 | DeepSeek V4.1 Flash 有 100 万 token 窗口，每百万 token 输入 0.30 美元、输出 1.20 美元，闲时再打五折，所以 `max` 档位依然便宜 |
-| `tiny` | `"@smol"` | 会话标题等后台工作 | 显式固定为 `smol` 模型的别名 |
-| `judge` | `deepseek-flash:max` | 判定调用（Eval 的 `judge()`、TTSR 的 `question` 规则） | 用廉价模型做是/否判断 |
-| `web` | `web/exa` | `web_search` 工具的后端 | 无需密钥即可通过 Exa 的公共 MCP 端点使用（设置 `EXA_API_KEY` 或 `/login exa` 后改走 API）；回退链见 `retry.fallbackChains.web` |
+新会话从 `modelPreset` 指定的预设启动，当前为 `claude-budget`。预设中列出的角色会替换顶层 `modelRoles` 的对应项，预设的 `defaultThinkingLevel` 也会替换顶层的值。顶层 `modelRoles` 的选择器与 `gpt-best` 相同，只在没有预设生效时使用。用 `/modelpreset switch <name>` 切换预设。
+
+| 角色 | 用途 | `claude-best` | `claude-budget` | `gpt-best` |
+|---|---|---|---|---|
+| `default` | 主对话模型 | `claude-opus-5-5:xhigh` | `claude-fable-5-2:medium` | `gpt-6.3-astra:high` |
+| `task` | `task` 子代理的默认模型 | `claude-fable-5-2:auto` | `claude-opus-5-5:auto` | `gpt-6.3-astra:auto` |
+| `plan` | Plan Mode | `claude-fable-5-2:xhigh` | `claude-fable-5-2:high` | `gpt-6.3-astra:max` |
+| `slow` | 深度推理角色，属于模型切换循环（`smol` → `default` → `slow`） | `claude-fable-5-2:xhigh` | `claude-fable-5-2:high` | `gpt-6.3-astra:xhigh` |
+| `advisor` | 审阅主回合的 advisor（`advisor.enabled`） | `claude-fable-5-2:high` | `claude-opus-5-5:xhigh` | `gpt-6.3-astra:xhigh` |
+| `commit` | 生成提交信息与更新 changelog（`omp commit`） | `claude-fable-5-2:low` | `claude-opus-5-5:medium` | `gpt-6.3-astra:medium` |
+| `vision` | 图像分析，例如 `read screenshot.png?q=…` | `kimi-k3.1-pro:max` | `claude-sonnet-5-5:high` | `gpt-6.3-astra:medium` |
+| `smol` | 快速廉价角色：prewalk 交接目标、`fixer` agent、增强语音改写、`tiny` 的指向目标 | `deepseek-flash:max` | `claude-opus-5-5:low` | `gpt-6.3-astra:low` |
+| `tiny` | 会话标题等后台工作 | `"@smol"` | `"@smol"` | `"@smol"` |
+| `judge` | 判定调用（Eval 的 `judge()`、TTSR 的 `question` 规则） | `kimi-k3.1-pro:max` | `claude-opus-5-5:low` | `gpt-6.3-astra:medium` |
+| `web` | `web_search` 工具的后端；无需密钥即可通过 Exa 的公共 MCP 端点使用（设置 `EXA_API_KEY` 或 `/login exa` 后改走 API）；回退链见 `retry.fallbackChains.web` | `web/exa` | `web/exa` | `web/exa` |
+| `defaultThinkingLevel` | 选择器未带 `:level` 后缀时使用的档位 | `xhigh` | `high` | `xhigh` |
+
+`claude-best` 与 `claude-budget` 都搭配使用 Claude Fable 5.2 和 Claude Opus 5.5，区别在于谁做主模型；`claude-best` 把 `smol`、`vision`、`judge` 交给 `deepseek-flash` 与 `kimi-k3.1-pro`，即 `agent/models.yml` 中 `cpa-office-wdkig` 下声明的模型，`claude-budget` 则全部使用 Claude 模型并降低档位。`gpt-best` 的所有角色都用 `gpt-6.3-astra`，只调整档位。`task` 上的 `:auto` 让 omp 的分类器按回合选择档位，上限为 `providers.autoThinkingMaxEffort`。
 
 未设置的角色保持内置解析：`memory` → `@tiny`，`widget` → 与 `smol` 相同，`image` → 内置图像优先级列表。`--smol`、`--slow`、`--plan` 参数和 `PI_*_MODEL` 环境变量可在单次运行中覆盖角色。
 
@@ -271,9 +276,9 @@ omp 在 `agent/tools/` 中发现的自定义工具工厂（`CustomToolFactory`�
 
 | 键 | 值 | 默认值 | 作用 | 原因 |
 |---|---|---|---|---|
-| `defaultThinkingLevel` | `max` | `high` | 选择器未带 `:level` 后缀时，支持推理的模型所用的档位 | 质量优先；上面每个角色本身已固定档位 |
+| `defaultThinkingLevel` | `xhigh` | `high` | 选择器未带 `:level` 后缀时，支持推理的模型所用的档位；生效预设自带的值会替换它 | 质量优先；上面每个角色本身已固定档位 |
 | `providers.autoThinkingMaxEffort` | `max` | `xhigh` | `:auto` 选择器（此处为 `modelRoles.task`）的档位上限 | 允许分类器在它判定为特殊的回合使用 `max` |
-| `modelProviderOrder` | `openai-codex`、`deepseek` | `[]` | 同一个裸模型 id 存在于多个 provider 时的优先顺序 | 让 `gpt-6.1-sol` 这类裸 id 优先解析到 Codex 网关，其次是 DeepSeek |
+| `modelProviderOrder` | `anthropic`、`openai-codex`、`antigravity`、`cpa-office-wdkig`、`stencil` | `[]` | 同一个裸模型 id 存在于多个 provider 时的优先顺序 | 裸 id 按此顺序解析到 `agent/models.yml` 中经网关路由的 provider；内置的 `stencil` provider（omp pass）排在最后 |
 | `retry.fallbackChains.web` | 28 个候选 | `{}` | `web` 角色失败或不可用时按序回退：Perplexity；经三条 Google 路由的 Gemini 2.5 Flash；Claude Haiku 4.5；GPT-5.6 Luna；Grok 4.5；17 个 `web/*` 搜索后端（Z.ai、TinyFish、Jina、Kagi、Tavily、Firecrawl、Brave、Kimi、Parallel、Synthetic、SearXNG、Startpage、DuckDuckGo、Ecosia、Google、Mojeek、public）；经 Codex 的 GPT-5.6/GPT-5.5；经 xAI OAuth 的 Grok；Ollama | 搜索逐级降级而不是直接失败：不可用的候选（例如缺少凭据）会被跳过。omp 加载时会把旧的 `openai-codex/gpt-5.6` 和 `openai-codex/gpt-5.5` 规范化为 `openai-codex/gpt-5.6-sol`，实际生效 27 个候选 |
 
 ### 子代理
@@ -405,25 +410,21 @@ providers:
 |---|---|---|---|---|---|
 | `anthropic` | 覆盖内置 provider | `cpa.a-minos.org` 网关 | `anthropic-messages` | `AMINOS_API_KEY`，以 Bearer 发送 | 内置 Anthropic 目录 |
 | `antigravity` | 自定义 provider | `cpa.a-minos.org/v1beta` | `google-generative-ai` | `AMINOS_API_KEY`，以 Bearer 发送 | `claude-sonnet-5-5-high`、`claude-opus-5-5-high`、`gemini-4-argon-high`、`gemini-3.8-flash-high`、`gemini-3.5-flash-lite`、`gemini-3.1-flash-lite`、`gemini-3-flash`、`gpt-oss-120b-medium`，以及图像模型 `gemini-3.1-flash-image`（`kind: image`） |
-| `openai-codex` | 覆盖内置 provider | `cpa.studio26f.org:8443/backend-api` | 内置（`openai-codex-responses`） | `STUDIO26F_API_KEY` | 内置 Codex 目录：`gpt-6.1-sol`、`gpt-6-astra` 等，供 `default`、`task`、`plan`、`slow`、`advisor`、`commit`、`vision` 角色使用 |
-| `cpa-studio26f` | 自定义 provider | `cpa.studio26f.org:8443/v1` | `openai-responses` | `STUDIO26F_API_KEY` | 六个模型，见下表 |
+| `openai-codex` | 覆盖内置 provider | `cpa.dev-supranett.space/backend-api` | 内置（`openai-codex-responses`） | `SUPRANETT_API_KEY` | 内置 Codex 目录，例如 `gpt-6.3-astra`，供顶层 `modelRoles` 与 `gpt-best` 预设使用 |
+| `cpa-office-wdkig` | 自定义 provider | `cpa.office.wdkig.com:8443/v1` | `openai-responses` | `STUDIO26F_API_KEY` | 四个模型，见下表 |
 
 `antigravity` 有意使用独立的 provider id。正如文件中的注释所说，这样可以把网关的 CLIProxyAPI 模型 id 与 omp 原生的 `google-antigravity` OAuth 路由区分开。它的条目只写了 `id`，元数据由 omp 从内置参考模型补全。
 
-`cpa-studio26f` 完整声明了每个模型：
+`cpa-office-wdkig` 完整声明了每个模型：
 
 | 模型 id | 名称 | 输入 | 上下文窗口 | 最大输出 | 推理档位 | 备注 |
 |---|---|---|---|---|---|---|
-| `intern-s2` | 书生-S2 | 文本、图像 | 256,000 | 128,000 | low、medium、high | 必须指定档位 |
-| `Atria-Dawn-Preview` | Atria Dawn Preview | 文本 | 256,000 | 128,000 | low、medium、high | 必须指定档位 |
-| `Agents-A1` | Agents A1 | 文本、图像 | 256,000 | 128,000 | low、medium、high | 必须指定档位 |
-| `deepseek-v4-flash-vision` | DeepSeek V4 Flash Vision | 文本、图像 | 1,048,576 | 393,216 | low、high、max（默认 high） | 可关闭推理；`compat`：`statefulResponses: false`（以 `store: false` 重放完整上下文，而不是用 `previous_response_id` 串联）、`supportsReasoningSummary: false`（不发送 `reasoning.summary`）、`supportsImageDetailOriginal: true`（允许 `detail: "original"` 图像） |
-| `glm-5.3` | GLM-5.3 | 文本 | 1,000,000 | 131,072 | low、high、max（默认 max） | 必须指定档位 |
+| `deepseek-flash` | DeepSeek V4.1 Flash 1214 | 文本、图像 | 1,048,576 | 393,216 | low、high、max（默认 max） | 可关闭推理；`compat`：`statefulResponses: false`（以 `store: false` 重放完整上下文，而不是用 `previous_response_id` 串联）、`supportsReasoningSummary: false`（不发送 `reasoning.summary`）、`supportsImageDetailOriginal: true`（允许 `detail: "original"` 图像） |
+| `ergo` | Ergo | 文本 | 1,048,576 | 131,072 | high | 可关闭推理 |
+| `ernie-5.5-flash-preview` | ERNIE 5.5 Flash Preview | 文本 | 1,048,576 | 131,072 | low、medium、high（默认 high） | 必须指定档位 |
 | `kimi-k3.1-pro` | Kimi K3.1 Pro | 文本、图像 | 1,048,576 | 131,072 | low、high、max（默认 max） | 必须指定档位；元数据参照内置 `moonshot` 条目；`compat`：`statefulResponses: false`（网关不保留 `previous_response_id` 历史，改为重放完整上下文） |
 
-多个条目的注释引用了厂商官方文档中的限制，并注明网关行为未经验证。
-
-**为什么这样设计：** Anthropic、Google 系与 Codex 的流量经过两个 API 网关，每个网关对应一把密钥；`smol` 与 `judge` 使用的 DeepSeek 走内置 provider。覆盖内置的 `anthropic` 与 `openai-codex` provider，可以保留 omp 精选目录中的元数据（窗口、价格、推理档位），只改变路由与凭据。目录中没有的模型则写成完整的自定义条目。
+**为什么这样设计：** 流量经过三个 API 网关，每个网关对应一把密钥：Anthropic 与 Google 系模型走 `cpa.a-minos.org`，Codex 走 `cpa.dev-supranett.space`，omp 目录中没有的模型走 `cpa.office.wdkig.com`。覆盖内置的 `anthropic` 与 `openai-codex` provider，可以保留 omp 精选目录中的元数据（窗口、价格、推理档位），只改变路由与凭据。目录中没有的模型则写成完整的自定义条目。
 
 ## browser-relay/extension/
 
@@ -488,7 +489,7 @@ omp browser-relay -p 9333 --token s3cret
 |---|---|
 | `agent/mcp.json` | MCP 服务器：`blender`（`uvx --python 3.11 blender-mcp`，只用 uv 管理的 Python，需要安装 `uv`）与 `boss-agent-cli`（本地程序 `~/.local/bin/boss-mcp`，BOSS 直聘求职者角色，超时 120 秒）。可执行文件缺失时，omp 会跳过该服务器 |
 | `agent/.clawhub/lock.json` | ClawHub 锁文件，记录来自 `yanranxiaoxi` 的 `easyeda-api` 1.1.3 |
-| `hindsight/compose.yaml` | 以 `omp-hindsight` 容器运行 Hindsight 0.9.2（`ghcr.io/vectorize-io/hindsight`）：端口 8888 与 9999 绑定在 `127.0.0.1`；事实抽取与 mental model 刷新使用 LLM `gpt-6-luna`，经网关 Responses 端点 `cpa.studio26f.org:8443/v1` 访问（`STUDIO26F_API_KEY`）；数据存放在 `omp-hindsight-data` 卷中；随 Docker 守护进程自动重启（`restart: unless-stopped`） |
+| `hindsight/compose.yaml` | 以 `omp-hindsight` 容器运行 Hindsight 0.9.2（`ghcr.io/vectorize-io/hindsight`）：端口 8888 与 9999 绑定在 `127.0.0.1`；事实抽取与 mental model 刷新使用 LLM `gpt-6-luna`，经网关 Responses 端点 `cpa.studio26f.org/v1` 访问（`STUDIO26F_API_KEY`）；数据存放在 `omp-hindsight-data` 卷中；随 Docker 守护进程自动重启（`restart: unless-stopped`） |
 | `hindsight/migrate_mnemopi.py` | 失败即停、可断点续跑的 Mnemopi → Hindsight 迁移脚本：`prepare`、`import --phase canary/all`、`verify`、`finalize`；测试位于 `test_migrate_mnemopi.py`。运行目录（`migrations/`）与 `.env` 已忽略 |
 | `hindsight/mnemopi-rollback-config.yml` | 恢复 `memory.backend: mnemopi` 的覆盖层（`omp --config hindsight/mnemopi-rollback-config.yml`） |
 | `openai-analysis.md` | Artificial Analysis Intelligence Index v4.1 中 GPT-5.6 Luna 与 Sol 各档位的数据：单任务成本、单任务耗时、输出速度、端到端延迟 |

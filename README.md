@@ -58,8 +58,8 @@ Defaults quoted in this document come from the omp 18.14 settings schema, read w
    | Variable | Used by |
    |---|---|
    | `AMINOS_API_KEY` | `anthropic` and `antigravity` providers in `agent/models.yml` |
-   | `STUDIO26F_API_KEY` | `openai-codex` and `cpa-studio26f` providers; the Hindsight LLM in `hindsight/compose.yaml` |
-   | `DEEPSEEK_API_KEY` (or `/login`) | Built-in `deepseek` provider behind the `smol`, `tiny` and `judge` roles |
+   | `SUPRANETT_API_KEY` | `openai-codex` provider |
+   | `STUDIO26F_API_KEY` | `cpa-office-wdkig` provider; the Hindsight LLM in `hindsight/compose.yaml` |
    | `OMP_SESSION_WEBHOOK_URL`, `OMP_SESSION_WEBHOOK_TOKEN` | Optional; enable [webhook-notifier](#agenthookspostwebhook-notifierts) |
    | `EDGEONE_API_KEY` | Optional; the `zhuque` skill's EdgeOne Makers calls |
 
@@ -85,7 +85,7 @@ Defaults quoted in this document come from the omp 18.14 settings schema, read w
 |---|---|---|
 | `name` | `fixer` | Agent name used in `task` calls (`"agent": "fixer"`) |
 | `description` | "Fast execution specialist …" | Shown in the `task` tool's agent roster; the parent model picks agents by it |
-| `model` | `[pi/smol]` | `pi/` is the legacy role-alias prefix (same as `@smol`), so the model resolves through `modelRoles.smol`, currently `deepseek-flash` |
+| `model` | `[pi/smol]` | `pi/` is the legacy role-alias prefix (same as `@smol`), so the model resolves through the `smol` role (`claude-opus-5-5:low` under the active `claude-budget` preset) |
 | `thinkingLevel` | `low` | Declared reasoning effort. Because `task.enableEffort` is on, a caller's per-task `effort` (`lo`/`med`/`hi`) takes precedence at launch |
 | `spawns` | `[scout]` | Agents `fixer` may start: the bundled read-only `scout`, for codebase lookups during a task |
 
@@ -249,21 +249,26 @@ Three user-level prompt files in `agent/`, each loaded differently:
 
 The global settings layer. Project `.omp/config.yml` files, `--config` overlays and environment or CLI overrides sit above it; arrays in higher layers replace, not append. The file sets 68 keys: 39 change a built-in default and 29 restate one, pinning the behavior against upstream default changes.
 
-### Model roles (`modelRoles`)
+### Model roles (`modelRoles`, `modelPresets`)
 
-| Role | Selector | Used for | Why |
-|---|---|---|---|
-| `default` | `gpt-6.1-sol:max` | Main conversation model | GPT-6.1 Sol has the largest default window among the Codex models (500K tokens versus 272K) at a mid-range list price ($2 input / $10 output per million tokens); `max` effort for the main coding loop |
-| `task` | `gpt-6.1-sol:auto` | Default model of `task` subagents | Same model as `default`; `:auto` lets omp's classifier pick the effort per turn, up to `max` (see `providers.autoThinkingMaxEffort`), so routine subtasks avoid max-effort latency |
-| `plan` | `gpt-6-astra:max` | Plan mode | GPT-6 Astra is the premium catalog model (list price 5× GPT-6.1 Sol), spent where reasoning quality outweighs volume |
-| `slow` | `gpt-6-astra:max` | Deep-reasoning role in the model-switcher cycle (`smol` → `default` → `slow`) | Same as `plan` |
-| `advisor` | `gpt-6-astra:max` | The advisor that reviews main turns (`advisor.enabled`) | A different, stronger model gives an independent second opinion on the main model's work |
-| `commit` | `gpt-6.1-sol:xhigh` | Commit messages and changelog updates (`omp commit`) | Strong model, one effort tier below `max` for latency |
-| `vision` | `gpt-6.1-sol:xhigh` | Image analysis, e.g. `read screenshot.png?q=…` | GPT-6.1 Sol accepts image input; `xhigh` bounds latency |
-| `smol` | `deepseek-flash:max` | Fast, inexpensive role: prewalk hand-off target, the `fixer` agent, enhanced speech rewriting, target of `tiny` | DeepSeek V4.1 Flash has a 1M-token window and costs $0.30 / $1.20 per million tokens with a 50% off-peak discount, so `max` effort stays cheap |
-| `tiny` | `"@smol"` | Background work such as session titles | Pins the alias explicitly to the `smol` model |
-| `judge` | `deepseek-flash:max` | Judgment calls (Eval `judge()`, TTSR `question` rules) | Inexpensive model for yes/no decisions |
-| `web` | `web/exa` | Backend of the `web_search` tool | Works without a key through Exa's public MCP endpoint (`EXA_API_KEY` or `/login exa` switches to the API); fallbacks in `retry.fallbackChains.web` |
+New sessions start on the preset named by `modelPreset`, currently `claude-budget`. A preset's `modelRoles` replace the top-level ones for the roles it lists, and its `defaultThinkingLevel` replaces the top-level value. The top-level `modelRoles` hold the same selectors as `gpt-best` and apply only when no preset is active. `/modelpreset switch <name>` changes the preset.
+
+| Role | Used for | `claude-best` | `claude-budget` | `gpt-best` |
+|---|---|---|---|---|
+| `default` | Main conversation model | `claude-opus-5-5:xhigh` | `claude-fable-5-2:medium` | `gpt-6.3-astra:high` |
+| `task` | Default model of `task` subagents | `claude-fable-5-2:auto` | `claude-opus-5-5:auto` | `gpt-6.3-astra:auto` |
+| `plan` | Plan mode | `claude-fable-5-2:xhigh` | `claude-fable-5-2:high` | `gpt-6.3-astra:max` |
+| `slow` | Deep-reasoning role in the model-switcher cycle (`smol` → `default` → `slow`) | `claude-fable-5-2:xhigh` | `claude-fable-5-2:high` | `gpt-6.3-astra:xhigh` |
+| `advisor` | The advisor that reviews main turns (`advisor.enabled`) | `claude-fable-5-2:high` | `claude-opus-5-5:xhigh` | `gpt-6.3-astra:xhigh` |
+| `commit` | Commit messages and changelog updates (`omp commit`) | `claude-fable-5-2:low` | `claude-opus-5-5:medium` | `gpt-6.3-astra:medium` |
+| `vision` | Image analysis, e.g. `read screenshot.png?q=…` | `kimi-k3.1-pro:max` | `claude-sonnet-5-5:high` | `gpt-6.3-astra:medium` |
+| `smol` | Fast, inexpensive role: prewalk hand-off target, the `fixer` agent, enhanced speech rewriting, target of `tiny` | `deepseek-flash:max` | `claude-opus-5-5:low` | `gpt-6.3-astra:low` |
+| `tiny` | Background work such as session titles | `"@smol"` | `"@smol"` | `"@smol"` |
+| `judge` | Judgment calls (Eval `judge()`, TTSR `question` rules) | `kimi-k3.1-pro:max` | `claude-opus-5-5:low` | `gpt-6.3-astra:medium` |
+| `web` | Backend of the `web_search` tool; keyless through Exa's public MCP endpoint (`EXA_API_KEY` or `/login exa` switches to the API); fallbacks in `retry.fallbackChains.web` | `web/exa` | `web/exa` | `web/exa` |
+| `defaultThinkingLevel` | Effort when a selector has no `:level` suffix | `xhigh` | `high` | `xhigh` |
+
+`claude-best` and `claude-budget` both pair Claude Fable 5.2 with Claude Opus 5.5 and swap which one is the main model; `claude-best` sends `smol`, `vision` and `judge` to `deepseek-flash` and `kimi-k3.1-pro`, the models declared under `cpa-office-wdkig` in `agent/models.yml`, while `claude-budget` stays on Claude models at lower efforts. `gpt-best` runs every role on `gpt-6.3-astra` and varies only the effort. `:auto` on `task` lets omp's classifier pick the effort per turn, up to `providers.autoThinkingMaxEffort`.
 
 Unset roles keep their built-in resolution: `memory` → `@tiny`, `widget` → like `smol`, `image` → the built-in image priority list. `--smol`, `--slow`, `--plan` and the `PI_*_MODEL` environment variables override roles for one run.
 
@@ -271,9 +276,9 @@ Unset roles keep their built-in resolution: `memory` → `@tiny`, `widget` → l
 
 | Key | Value | Default | Effect | Why |
 |---|---|---|---|---|
-| `defaultThinkingLevel` | `max` | `high` | Effort for thinking-capable models when a selector has no `:level` suffix | Quality first; every role above pins its own level anyway |
+| `defaultThinkingLevel` | `xhigh` | `high` | Effort for thinking-capable models when a selector has no `:level` suffix; the active preset's own value replaces it | Quality first; every role above pins its own level anyway |
 | `providers.autoThinkingMaxEffort` | `max` | `xhigh` | Ceiling for `:auto` selectors (here `modelRoles.task`) | Lets the classifier spend `max` on turns it judges exceptional |
-| `modelProviderOrder` | `openai-codex`, `deepseek` | `[]` | Preferred provider when a bare model id exists under several providers | Bare ids such as `gpt-6.1-sol` resolve to the Codex gateway first, then DeepSeek |
+| `modelProviderOrder` | `anthropic`, `openai-codex`, `antigravity`, `cpa-office-wdkig`, `stencil` | `[]` | Preferred provider when a bare model id exists under several providers | Bare ids resolve to the gateway-routed providers of `agent/models.yml` in this order; the built-in `stencil` provider (omp pass) comes last |
 | `retry.fallbackChains.web` | 28 candidates | `{}` | Ordered fallbacks when the `web` role fails or is unavailable: Perplexity; Gemini 2.5 Flash via three Google routes; Claude Haiku 4.5; GPT-5.6 Luna; Grok 4.5; 17 `web/*` search backends (Z.ai, TinyFish, Jina, Kagi, Tavily, Firecrawl, Brave, Kimi, Parallel, Synthetic, SearXNG, Startpage, DuckDuckGo, Ecosia, Google, Mojeek, public); GPT-5.6/GPT-5.5 via Codex; Grok via xAI OAuth; Ollama | Search degrades instead of failing: unavailable candidates, such as ones without credentials, are skipped. omp normalizes the legacy `openai-codex/gpt-5.6` and `openai-codex/gpt-5.5` entries to `openai-codex/gpt-5.6-sol` on load, leaving 27 effective candidates |
 
 ### Subagents
@@ -405,25 +410,21 @@ A provider without `models` is an override: it reroutes or re-authenticates the 
 |---|---|---|---|---|---|
 | `anthropic` | Override of the built-in provider | `cpa.a-minos.org` gateway | `anthropic-messages` | `AMINOS_API_KEY`, sent as Bearer | Built-in Anthropic catalog |
 | `antigravity` | Custom provider | `cpa.a-minos.org/v1beta` | `google-generative-ai` | `AMINOS_API_KEY`, sent as Bearer | `claude-sonnet-5-5-high`, `claude-opus-5-5-high`, `gemini-4-argon-high`, `gemini-3.8-flash-high`, `gemini-3.5-flash-lite`, `gemini-3.1-flash-lite`, `gemini-3-flash`, `gpt-oss-120b-medium`, and the image model `gemini-3.1-flash-image` (`kind: image`) |
-| `openai-codex` | Override of the built-in provider | `cpa.studio26f.org:8443/backend-api` | Built-in (`openai-codex-responses`) | `STUDIO26F_API_KEY` | Built-in Codex catalog: `gpt-6.1-sol`, `gpt-6-astra` and others, used by the `default`, `task`, `plan`, `slow`, `advisor`, `commit` and `vision` roles |
-| `cpa-studio26f` | Custom provider | `cpa.studio26f.org:8443/v1` | `openai-responses` | `STUDIO26F_API_KEY` | Six models, see below |
+| `openai-codex` | Override of the built-in provider | `cpa.dev-supranett.space/backend-api` | Built-in (`openai-codex-responses`) | `SUPRANETT_API_KEY` | Built-in Codex catalog, e.g. `gpt-6.3-astra`, used by the top-level `modelRoles` and the `gpt-best` preset |
+| `cpa-office-wdkig` | Custom provider | `cpa.office.wdkig.com:8443/v1` | `openai-responses` | `STUDIO26F_API_KEY` | Four models, see below |
 
 `antigravity` deliberately uses its own provider id. As the file's comment says, it keeps the gateway's CLIProxyAPI model ids separate from omp's native `google-antigravity` OAuth routes. Its entries list only `id`, so omp fills their metadata from bundled references.
 
-`cpa-studio26f` declares every model in full:
+`cpa-office-wdkig` declares every model in full:
 
 | Model id | Name | Input | Context window | Max output | Efforts | Notes |
 |---|---|---|---|---|---|---|
-| `intern-s2` | 书生-S2 | text, image | 256,000 | 128,000 | low, medium, high | Effort required |
-| `Atria-Dawn-Preview` | Atria Dawn Preview | text | 256,000 | 128,000 | low, medium, high | Effort required |
-| `Agents-A1` | Agents A1 | text, image | 256,000 | 128,000 | low, medium, high | Effort required |
-| `deepseek-v4-flash-vision` | DeepSeek V4 Flash Vision | text, image | 1,048,576 | 393,216 | low, high, max (default high) | Reasoning may be turned off; `compat`: `statefulResponses: false` (replay full context with `store: false` instead of `previous_response_id` chaining), `supportsReasoningSummary: false` (no `reasoning.summary`), `supportsImageDetailOriginal: true` (allow `detail: "original"` images) |
-| `glm-5.3` | GLM-5.3 | text | 1,000,000 | 131,072 | low, high, max (default max) | Effort required |
+| `deepseek-flash` | DeepSeek V4.1 Flash 1214 | text, image | 1,048,576 | 393,216 | low, high, max (default max) | Reasoning may be turned off; `compat`: `statefulResponses: false` (replay full context with `store: false` instead of `previous_response_id` chaining), `supportsReasoningSummary: false` (no `reasoning.summary`), `supportsImageDetailOriginal: true` (allow `detail: "original"` images) |
+| `ergo` | Ergo | text | 1,048,576 | 131,072 | high | Reasoning may be turned off |
+| `ernie-5.5-flash-preview` | ERNIE 5.5 Flash Preview | text | 1,048,576 | 131,072 | low, medium, high (default high) | Effort required |
 | `kimi-k3.1-pro` | Kimi K3.1 Pro | text, image | 1,048,576 | 131,072 | low, high, max (default max) | Effort required; metadata mirrors the bundled `moonshot` entry; `compat`: `statefulResponses: false` (the gateway does not retain `previous_response_id` history, so full context is replayed) |
 
-Comments on several entries cite the vendors' official documentation for these limits and note that the gateway's behavior is unverified.
-
-**Why this layout:** Anthropic, Google-family and Codex traffic goes through two API gateways, one per key; DeepSeek, used by `smol` and `judge`, is reached through its built-in provider. Overriding the built-in `anthropic` and `openai-codex` providers keeps omp's curated catalog metadata (windows, pricing, effort ladders) while changing only the route and credential. Models the catalog does not know get full custom entries.
+**Why this layout:** Traffic goes through three API gateways, one per key: Anthropic and Google-family models through `cpa.a-minos.org`, Codex through `cpa.dev-supranett.space`, and the models omp's catalog does not know through `cpa.office.wdkig.com`. Overriding the built-in `anthropic` and `openai-codex` providers keeps omp's curated catalog metadata (windows, pricing, effort ladders) while changing only the route and credential. Models the catalog does not know get full custom entries.
 
 ## browser-relay/extension/
 
@@ -488,7 +489,7 @@ Load the directory via `chrome://extensions` → Developer mode → Load unpacke
 |---|---|
 | `agent/mcp.json` | MCP servers: `blender` (`uvx --python 3.11 blender-mcp`, uv-managed Python only; needs `uv`) and `boss-agent-cli` (local `~/.local/bin/boss-mcp` binary for BOSS Zhipin in the candidate role, 120 s timeout). omp skips a server whose executable is missing |
 | `agent/.clawhub/lock.json` | ClawHub lock recording `easyeda-api` 1.1.3 from `yanranxiaoxi` |
-| `hindsight/compose.yaml` | Hindsight 0.9.2 (`ghcr.io/vectorize-io/hindsight`) as container `omp-hindsight`: ports 8888 and 9999 on `127.0.0.1`, LLM `gpt-6-luna` via the gateway's Responses endpoint `cpa.studio26f.org:8443/v1` (`STUDIO26F_API_KEY`) for fact extraction and mental-model refresh, data in the `omp-hindsight-data` volume; restarts with the Docker daemon (`restart: unless-stopped`) |
+| `hindsight/compose.yaml` | Hindsight 0.9.2 (`ghcr.io/vectorize-io/hindsight`) as container `omp-hindsight`: ports 8888 and 9999 on `127.0.0.1`, LLM `gpt-6-luna` via the gateway's Responses endpoint `cpa.studio26f.org/v1` (`STUDIO26F_API_KEY`) for fact extraction and mental-model refresh, data in the `omp-hindsight-data` volume; restarts with the Docker daemon (`restart: unless-stopped`) |
 | `hindsight/migrate_mnemopi.py` | Fail-closed, resumable Mnemopi → Hindsight migration: `prepare`, `import --phase canary/all`, `verify`, `finalize`; tested by `test_migrate_mnemopi.py`. Run directories (`migrations/`) and `.env` are ignored |
 | `hindsight/mnemopi-rollback-config.yml` | Overlay restoring `memory.backend: mnemopi` (`omp --config hindsight/mnemopi-rollback-config.yml`) |
 | `openai-analysis.md` | Artificial Analysis Intelligence Index v4.1 data for GPT-5.6 Luna and Sol per effort level: cost per task, time per task, output speed, end-to-end latency |

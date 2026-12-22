@@ -2,6 +2,7 @@
 /*.db
 /*.db-shm
 /*.db-wal
+/*.db.sync.lock
 /gpu_cache.json
 /install-id
 
@@ -41,6 +42,7 @@
 /plugins/cache/plugins/
 /plugins/node_modules/
 /puppeteer/chrome/
+/puppeteer/chrome-stable.json
 /remote-host/
 /run/collab-hosts/
 /run/daemon/
