@@ -6,24 +6,24 @@ providers:
     auth: apiKey
     apiKey: AMINOS_API_KEY
     authHeader: true
-  antigravity:
-    # Keep CLIProxyAPI model IDs separate from native google-antigravity OAuth routes.
-    baseUrl: https://cpa.a-minos.org/v1beta
-    api: google-generative-ai
-    auth: apiKey
-    apiKey: AMINOS_API_KEY
-    authHeader: true
-    models:
-      - id: claude-sonnet-5-5-high
-      - id: claude-opus-5-5-high
-      - id: gemini-4-argon-high
-      - id: gemini-3.8-flash-high
-      - id: gemini-3.5-flash-lite
-      - id: gemini-3.1-flash-lite
-      - id: gemini-3-flash
-      - id: gpt-oss-120b-medium
-      - id: gemini-3.1-flash-image
-        kind: image
+  # antigravity:
+  #   # Keep CLIProxyAPI model IDs separate from native google-antigravity OAuth routes.
+  #   baseUrl: https://cpa.a-minos.org/v1beta
+  #   api: google-generative-ai
+  #   auth: apiKey
+  #   apiKey: AMINOS_API_KEY
+  #   authHeader: true
+  #   models:
+  #     - id: claude-sonnet-5-5-high
+  #     - id: claude-opus-5-5-high
+  #     - id: gemini-4-argon-high
+  #     - id: gemini-3.8-flash-high
+  #     - id: gemini-3.5-flash-lite
+  #     - id: gemini-3.1-flash-lite
+  #     - id: gemini-3-flash
+  #     - id: gpt-oss-120b-medium
+  #     - id: gemini-3.1-flash-image
+  #       kind: image
   openai-codex:
     # baseUrl: https://cpa.studio26f.org/backend-api
     # baseUrl: https://cpa.a-minos.org/backend-api

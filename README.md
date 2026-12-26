@@ -2,11 +2,11 @@
 
 **English** | [简体中文](README.zh-CN.md)
 
-Version-controlled user configuration for [oh-my-pi (omp)](https://github.com/can1357/oh-my-pi), a terminal coding agent. The checkout lives at `~/.omp`, omp's default configuration root, so omp reads every file in place; `agent/` is the active agent directory (`omp config path`). The configuration targets **omp 18.14**, installed from the Arch Linux package `oh-my-pi`.
+Version-controlled user configuration for [oh-my-pi (omp)](https://github.com/can1357/oh-my-pi), a terminal coding agent. The checkout lives at `~/.omp`, omp's default configuration root, so omp reads every file in place; `agent/` is the active agent directory (`omp config path`). The configuration targets **omp 19.8**, installed and updated by Tern (`~/.local/bin/omp`).
 
-Git tracks only hand-maintained files: settings, model routing, prompt files, a custom subagent, an event hook, a custom tool, skills, the browser-relay extension, the plugin manifest and the self-hosted memory server. `.gitignore` keeps runtime state out: SQLite databases (`agent.db`, `history.db`, `models.db`, …), sessions, blobs, caches, logs, memories, worktrees (`wt/`) and every `node_modules/`.
+Git tracks only hand-maintained files: settings, model routing, prompt files, a custom subagent, an event hook, a custom tool, skills, the plugin manifest and the self-hosted memory server. `.gitignore` keeps runtime state and re-installable files out: SQLite databases (`agent.db`, `history.db`, `models.db`, …), sessions, blobs, caches, logs, memories, worktrees (`wt/`), the browser-relay extension, the `solidcraft-*` skills and every `node_modules/`.
 
-Defaults quoted in this document come from the omp 18.14 settings schema, read with `omp config list --json` against an empty agent directory.
+Defaults quoted in this document come from the omp 19.8.14 settings schema, read with `omp config list --json` against an empty agent directory.
 
 ## Contents
 
@@ -38,13 +38,14 @@ Defaults quoted in this document come from the omp 18.14 settings schema, read w
 | `agent/hooks/post/webhook-notifier.ts` | Extension that posts run-finished and action-required webhooks |
 | `agent/rules/lark-cli-tool.md` | Rule steering `lark-*` skills to the `lark_cli` tool |
 | `agent/tools/lark-cli.ts` | Custom `lark_cli` tool wrapping the Feishu/Lark CLI |
-| `agent/skills/` | Six local skills |
+| `agent/skills/` | Seven tracked skills |
 | `agent/feishu-safe.yml` | Opt-in settings overlay for Feishu work |
-| `agent/mcp.json` | MCP servers: Blender, BOSS Zhipin |
+| `agent/mcp.json` | MCP servers: GPU Roster, Blender, BOSS Zhipin, Figma, SolidCraft, Himalaya |
+| `agent/usage-sources.json` | Quota sources for the `omp-usage` plugin |
 | `agent/.clawhub/lock.json` | ClawHub install lock for the `easyeda-api` skill |
-| `browser-relay/extension/` | Chrome extension used by `omp browser-relay` |
+| `browser-relay/extension/` | Chrome extension written by `omp browser-relay install` (ignored) |
 | `plugins/` | Plugin manifest, Bun lockfile and enablement state |
-| `marketplaces.json` | Registered plugin marketplace (`anthropics/claude-plugins-official`) |
+| `marketplaces.json` | Registered plugin marketplaces (`anthropics/claude-plugins-official`, `233Official/omp-extensions`) |
 | `hindsight/` | Docker Compose file for the Hindsight memory server, plus the Mnemopi → Hindsight migration |
 | `openai-analysis.md` | Artificial Analysis benchmark notes: cost, latency and score of GPT-5.6 Luna/Sol per effort level |
 | `package.json`, `tsconfig.json`, `bun.lock` | TypeScript typings (`@oh-my-pi/pi-coding-agent`, `@types/bun`) for editing the `.ts` files |
@@ -52,14 +53,16 @@ Defaults quoted in this document come from the omp 18.14 settings schema, read w
 
 ## Setting up a new machine
 
-1. Install omp 18.14 or later and clone this repository to `~/.omp`.
+1. Install omp 19.8.14 or later and clone this repository to `~/.omp`.
 2. Export the credentials the configuration references:
 
    | Variable | Used by |
    |---|---|
-   | `AMINOS_API_KEY` | `anthropic` and `antigravity` providers in `agent/models.yml` |
+   | `AMINOS_API_KEY` | `anthropic` provider in `agent/models.yml` |
    | `SUPRANETT_API_KEY` | `openai-codex` provider |
    | `STUDIO26F_API_KEY` | `cpa-office-wdkig` provider; the Hindsight LLM in `hindsight/compose.yaml` |
+   | `FIGMA_API_KEY` | `figma` MCP server |
+   | `AMINOS_CPA_KEEPER_PASSWORD`, `STUDIO26F_CPA_KEEPER_PASSWORD`, `SUPRANETT_CPA_KEEPER_PASSWORD` | Optional; quota sources in `agent/usage-sources.json` |
    | `OMP_SESSION_WEBHOOK_URL`, `OMP_SESSION_WEBHOOK_TOKEN` | Optional; enable [webhook-notifier](#agenthookspostwebhook-notifierts) |
    | `EDGEONE_API_KEY` | Optional; the `zhuque` skill's EdgeOne Makers calls |
 
@@ -72,10 +75,24 @@ Defaults quoted in this document come from the omp 18.14 settings schema, read w
    omp plugin install github:ParticleG/china-targeted-resume-plugin
    ```
 
+   `omp-session-board` and `omp-usage` are linked from local directories and must be linked again with `omp plugin link <path>` (see [plugins/](#plugins)).
 5. Install the EasyEDA bridge dependency: `cd ~/.omp/agent/skills/easyeda-api && npm install`.
-6. Load `~/.omp/browser-relay/extension/` in Chrome as an unpacked extension (see [browser-relay/extension/](#browser-relayextension)).
-7. Install the MCP server prerequisites: `uv` (provides `uvx`) for `blender`, and the `boss-mcp` binary at `~/.local/bin/boss-mcp` for `boss-agent-cli`. When an executable is missing, omp logs `MCP tool load failed` for that server and starts without its tools.
-8. Optional, for type checking the `.ts` files in an editor: `cd ~/.omp && bun install`.
+6. Install the browser-relay extension: `omp browser-relay install` (see [browser-relay/extension/](#browser-relayextension)).
+7. Install the MCP server prerequisites. When an executable is missing, omp logs `MCP tool load failed` for that server and starts without its tools.
+   - `blender`: `uv` (provides `uvx`)
+   - `boss-agent-cli`: the `boss-mcp` binary at `~/.local/bin/boss-mcp`
+   - `figma`: Node.js (`npx`)
+   - `himalaya`: Node.js and `himalaya-mcp` under `~/.local/share/himalaya-mcp/`
+   - `solidcraft`: `/usr/bin/solidcraft-cli`
+   - `gpu-roster`: no local program; sign in through OAuth
+8. Optional, for SolidCraft work: copy its skills from the upstream tag that matches the installed `solidcraft-cli`:
+
+   ```bash
+   git clone --depth 1 --branch v0.73.0 https://github.com/tangency-labs/solidcraft /tmp/solidcraft
+   cp -r /tmp/solidcraft/skills/solidcraft-{modeling,editing,checking,mechanisms,sheetmetal} ~/.omp/agent/skills/
+   ```
+
+9. Optional, for type checking the `.ts` files in an editor: `cd ~/.omp && bun install`.
 
 ## agent/agents/fixer.md
 
@@ -85,13 +102,13 @@ Defaults quoted in this document come from the omp 18.14 settings schema, read w
 |---|---|---|
 | `name` | `fixer` | Agent name used in `task` calls (`"agent": "fixer"`) |
 | `description` | "Fast execution specialist …" | Shown in the `task` tool's agent roster; the parent model picks agents by it |
-| `model` | `[pi/smol]` | `pi/` is the legacy role-alias prefix (same as `@smol`), so the model resolves through the `smol` role (`claude-opus-5-5:low` under the active `claude-budget` preset) |
+| `model` | `[pi/smol]` | `pi/` is the legacy role-alias prefix (same as `@smol`), so the model resolves through the `smol` role (`claude-opus-5-6:low` under the active `claude-best` preset) |
 | `thinkingLevel` | `low` | Declared reasoning effort. Because `task.enableEffort` is on, a caller's per-task `effort` (`lo`/`med`/`hi`) takes precedence at launch |
 | `spawns` | `[scout]` | Agents `fixer` may start: the bundled read-only `scout`, for codebase lookups during a task |
 
 The Markdown body is the agent's system prompt: full tool access; stay on the assigned target and its directly required callsites or tests; concise output without tool transcripts; narrow lookups before reading ranges; prefer editing existing files; no new Markdown files or mocks unless asked; ask instead of guessing; keep going until the assignment is complete.
 
-**Why:** bounded mechanical work does not need the main model. Routing it to the inexpensive `smol` role (DeepSeek V4.1 Flash) leaves the default `task` agent, which runs on GPT-6.1 Sol, for open-ended work.
+**Why:** bounded mechanical work does not need the main model. Routing it to the `smol` role (Claude Opus 5.6 at `low` effort) leaves the default `task` agent, which runs on `gpt-6.2-astra:xhigh`, for open-ended work.
 
 ## agent/hooks/post/webhook-notifier.ts
 
@@ -185,14 +202,15 @@ omp discovers each `agent/skills/<name>/SKILL.md`, lists the skill's name and de
 | `codemap` | Hierarchical `codemap.md` documentation for unfamiliar repositories | Explicit requests to map or document a codebase (expensive) | `scripts/codemap.mjs` (`init`, `changes`, `update`) keeps file hashes in `.slim/codemap.json` (migrates legacy `.slim/cartography.json`); one task agent per folder writes that folder's `codemap.md`; a root atlas aggregates them; a `## Repository Map` section is added to the project's `AGENTS.md`. Requires Node.js | — |
 | `easyeda-api` | EasyEDA Pro (嘉立创EDA) API reference and live control | "嘉立创EDA，启动！", "EDA，启动！" or EasyEDA, PCB, schematic, footprint keywords | API reference (120 classes, 62 enums, 70 interfaces, 19 type aliases), document source format specs (project, schematic, PCB), extension-development guide; `scripts/bridge-server.mjs` WebSocket bridge on the first free port in 49620–49629 that runs JavaScript inside a connected EasyEDA Pro window. Requires Node.js 18+, `npm install` (`ws`) and the `run-api-gateway` extension in EasyEDA Pro. The bridge executes arbitrary code in the open design: back up projects and stop it after use | v1.1.3 from ClawHub (`yanranxiaoxi/easyeda-api`) |
 | `glab` | Correct, non-interactive GitLab CLI usage | Any GitLab operation | Quick reference for issues, MRs and CI; notes and threaded replies; `glab api` placeholders, `-f`/`-F`/`--form`/`--input` semantics; common mistakes (editor-opening flags, `glab ci retry` takes a job ID, always `--push` on `mr create`) | Bundled with the GitLab CLI (`gitlab-org/cli`) |
+| `gpu-roster` | GPU machine bookings, manual usage records and per-machine tasks | Requests to inspect GPU schedules or runtime, find openings, or change bookings, usage records or tasks | Instructions for the `gpu-roster` MCP server in `agent/mcp.json`: Beijing time for unzoned times, availability checks across bookings of every purpose, user confirmation before every write | — |
 | `simplify` | Behavior-preserving code simplification | After behavior is understood, for readability and complexity reduction | Five principles (preserve behavior exactly, follow project conventions, clarity over cleverness, balance, scope to what changed), a four-step process and a verification checklist | — |
 | `zhuque` | Tencent Zhuque (朱雀) AIGC text detection | Requests to check whether a text is AI-generated or its AI rate (朱雀检测, 检测AI率, AIGC检测, `/zhuque`), or to compare AI rates before and after a revision; detection only, never rewrites | `scripts/detect.py` sends `--text` or `--file` input to the EdgeOne Makers model `@makers/zhuque-text` and prints a Markdown report: overall AI rate (AI + suspected AI), human ratio, confidence, per-segment labels (0 human, 1 AI, 2 suspected AI) and the full text of flagged segments; `--json` returns the raw response, `--is-merge` scores the text as one piece. Python standard library only; the key comes solely from `EDGEONE_API_KEY`; calls draw on the Makers free quota (500,000 tokens per month). Automates the Zhuque check that `anti-ai-foolish` otherwise leaves to a manual paste | Adapted from `ZimingADR/zhuque-skill` (commit `3da7558`), MIT |
 
-The skill list in a session also shows `lark-*`, `ssh`, `humanizer-zh` and `github-review-pr`; omp loads those from `~/.agents/skills/`, which this repository does not track.
+The skill list in a session also shows skills this repository does not track: `lark-*`, `humanizer-zh`, `github-review-pr` and others that omp loads from `~/.agents/skills/`, and the five `solidcraft-*` skills in `agent/skills/`. The latter are unmodified copies from [`tangency-labs/solidcraft`](https://github.com/tangency-labs/solidcraft) tied to the installed SolidCraft version, so `.gitignore` excludes them.
 
 ## agent/tools/lark-cli.ts
 
-A custom tool factory (`CustomToolFactory`) that omp discovers in `agent/tools/`. It registers the `lark_cli` tool (label "Lark CLI"); with `tools.xdev` on (the default) the model reaches it as the `xd://lark_cli` device.
+A custom tool factory (`CustomToolFactory`) that omp discovers in `agent/tools/`. It registers the `lark_cli` tool (label "Lark CLI"); the model runs it as the `lark_cli` command inside `bash`.
 
 - **Input:** `{ "args": ["<root-command>", "…"] }`, at least one argv token.
 - **Execution:** runs `lark-cli --profile omp-user <args…>` through `pi.exec` in the session's working directory. There is no shell, so no quoting, globbing or command chaining. It returns trimmed stdout and stderr, and fails on cancellation or a non-zero exit code.
@@ -239,7 +257,7 @@ Three user-level prompt files in `agent/`, each loaded differently:
 
 | File | How omp loads it | Reaches `task` subagents | Content |
 |---|---|---|---|
-| `AGENTS.md` | User-level context file, rendered in the `<repo-rules>` block of the generated project instructions for main sessions and advisors | No | Map of `~/coding` subdirectories by tech stack (WebStorm: TypeScript/Vue/Angular/Bun…, GoLand: Go, CLion: C++23/CMake/vcpkg, PyCharm: Python/FastAPI…, OtherProjects: Tauri/Rust/Terraform/Docker…, DataGrip: SQL, OfficeAddinProjects: Office.js/React, WritersideProjects: docs); project lookup rules (ignore case and separators, allow partial matches, prefer the stack's directory, ask when several match) |
+| `AGENTS.md` | User-level context file, rendered in the `<repo-rules>` block of the generated project instructions for main sessions and advisors | No | Map of `~/coding` subdirectories by tech stack (WebStorm: TypeScript/Vue/Angular/Bun…, GoLand: Go, CLion: C++23/CMake/vcpkg, PyCharm: Python/FastAPI…, OtherProjects: Tauri/Rust/Terraform/Docker…, DataGrip: SQL, OfficeAddinProjects: Office.js/React, WritersideProjects: docs, 26FStudioProjects: 26F Studio/Techmino); project lookup rules (ignore case and separators, allow partial matches, prefer the stack's directory, ask when several match) |
 | `APPEND_SYSTEM.md` | Appended verbatim after the default system prompt and project context; the default prompt stays intact | No | Interaction in Simplified Chinese; code, comments and project docs in English; never translate symbols, commands, paths or keys; follow project style and confirm material conflicts with official style; Plan Mode output in Chinese; engineering scope rules: honor explicit decisions, prefer the simplest complete solution, add gates/fallbacks only for concrete needs, remove agent-invented extras, preserve compatibility contracts, validate proportionately, stop when acceptance criteria pass |
 | `RULES.md` | Sticky always-apply rule named `RULES`: the full body travels with every request, is re-read at session start and on `/new` or `/clear`, and cannot be made conditional | Yes | Password prompts (`sudo`, `su`, `ssh`) only in a foreground `pty: true` Bash call; never `sudo -S`; never put passwords in commands, environment, pipes, files or logs; stop when no PTY is available; reuse sudo credentials only via `sudo -v` inside the same PTY call; confirm destructive, permission/security, migration, external-interface, architecture and UI/UX decisions that tools cannot settle; prefer the `ask` tool with 2–5 options |
 
@@ -247,28 +265,28 @@ Three user-level prompt files in `agent/`, each loaded differently:
 
 ## agent/config.yml
 
-The global settings layer. Project `.omp/config.yml` files, `--config` overlays and environment or CLI overrides sit above it; arrays in higher layers replace, not append. The file sets 68 keys: 39 change a built-in default and 29 restate one, pinning the behavior against upstream default changes.
+The global settings layer. Project `.omp/config.yml` files, `--config` overlays and environment or CLI overrides sit above it; arrays in higher layers replace, not append. The file sets 85 keys: 52 change a built-in default and 33 restate one, pinning the behavior against upstream default changes.
 
-### Model roles (`modelRoles`, `modelPresets`)
+### Model roles (`modelPresets`)
 
-New sessions start on the preset named by `modelPreset`, currently `claude-budget`. A preset's `modelRoles` replace the top-level ones for the roles it lists, and its `defaultThinkingLevel` replaces the top-level value. The top-level `modelRoles` hold the same selectors as `gpt-best` and apply only when no preset is active. `/modelpreset switch <name>` changes the preset.
+New sessions start on the preset named by `modelPreset`, currently `claude-best`. A preset supplies `modelRoles` and `defaultThinkingLevel`; the file sets neither at the top level, so without an active preset omp uses its built-in role defaults. `/modelpreset switch <name>` changes the preset.
 
-| Role | Used for | `claude-best` | `claude-budget` | `gpt-best` |
-|---|---|---|---|---|
-| `default` | Main conversation model | `claude-opus-5-5:xhigh` | `claude-fable-5-2:medium` | `gpt-6.3-astra:high` |
-| `task` | Default model of `task` subagents | `claude-fable-5-2:auto` | `claude-opus-5-5:auto` | `gpt-6.3-astra:auto` |
-| `plan` | Plan mode | `claude-fable-5-2:xhigh` | `claude-fable-5-2:high` | `gpt-6.3-astra:max` |
-| `slow` | Deep-reasoning role in the model-switcher cycle (`smol` → `default` → `slow`) | `claude-fable-5-2:xhigh` | `claude-fable-5-2:high` | `gpt-6.3-astra:xhigh` |
-| `advisor` | The advisor that reviews main turns (`advisor.enabled`) | `claude-fable-5-2:high` | `claude-opus-5-5:xhigh` | `gpt-6.3-astra:xhigh` |
-| `commit` | Commit messages and changelog updates (`omp commit`) | `claude-fable-5-2:low` | `claude-opus-5-5:medium` | `gpt-6.3-astra:medium` |
-| `vision` | Image analysis, e.g. `read screenshot.png?q=…` | `kimi-k3.1-pro:max` | `claude-sonnet-5-5:high` | `gpt-6.3-astra:medium` |
-| `smol` | Fast, inexpensive role: prewalk hand-off target, the `fixer` agent, enhanced speech rewriting, target of `tiny` | `deepseek-flash:max` | `claude-opus-5-5:low` | `gpt-6.3-astra:low` |
-| `tiny` | Background work such as session titles | `"@smol"` | `"@smol"` | `"@smol"` |
-| `judge` | Judgment calls (Eval `judge()`, TTSR `question` rules) | `kimi-k3.1-pro:max` | `claude-opus-5-5:low` | `gpt-6.3-astra:medium` |
-| `web` | Backend of the `web_search` tool; keyless through Exa's public MCP endpoint (`EXA_API_KEY` or `/login exa` switches to the API); fallbacks in `retry.fallbackChains.web` | `web/exa` | `web/exa` | `web/exa` |
-| `defaultThinkingLevel` | Effort when a selector has no `:level` suffix | `xhigh` | `high` | `xhigh` |
+| Role | Used for | `claude-best` | `claude-budget` | `gemini-best` | `gpt-best` |
+|---|---|---|---|---|---|
+| `default` | Main conversation model | `claude-opus-5-6:xhigh` | `claude-opus-5-6:high` | `gemini-4-neon:high` | `gpt-6.3-astra:high` |
+| `task` | Agents that use the `task` role; the generic `task` subagent is pinned by `task.agentModelOverrides` | `claude-opus-5-6:auto` | `claude-opus-5-6:auto` | `gemini-4-neon:auto` | `gpt-6.3-astra:auto` |
+| `plan` | Plan mode | `claude-opus-5-6:max` | `claude-opus-5-6:xhigh` | `gemini-4-neon:xhigh` | `gpt-6.3-astra:max` |
+| `slow` | Deep-reasoning role in the model-switcher cycle (`smol` → `default` → `slow`) | `claude-opus-5-6:max` | `claude-opus-5-6:xhigh` | `gemini-4-neon:xhigh` | `gpt-6.3-astra:xhigh` |
+| `advisor` | The advisor that reviews main turns (`advisor.enabled`) | `claude-opus-5-6:xhigh` | `gpt-6.3-astra:max` | `gemini-4-neon:xhigh` | `gpt-6.3-astra:xhigh` |
+| `commit` | Commit messages and changelog updates (`omp commit`) | `claude-opus-5-6:high` | `claude-opus-5-6:medium` | `gemini-4-helium:xhigh` | `gpt-6.3-astra:medium` |
+| `vision` | Image analysis, e.g. `read screenshot.png?q=…` | `claude-opus-5-6:low` | `gpt-6.3-astra:medium` | `gemini-4-neon:medium` | `gpt-6.3-astra:medium` |
+| `smol` | Fast, inexpensive role: prewalk hand-off target, the `fixer` agent, enhanced speech rewriting, target of `tiny` | `claude-opus-5-6:low` | `claude-opus-5-6:low` | `gemini-4-neon:medium` | `gpt-6.1-terra:xhigh` |
+| `tiny` | Background work such as session titles | `"@smol"` | `"@smol"` | `"@smol"` | `"@smol"` |
+| `judge` | Judgment calls (Eval `judge()`, TTSR `question` rules) | `claude-opus-5-6:low` | `gpt-6.3-astra:medium` | `gemini-4-neon:medium` | `gpt-6.3-astra:medium` |
+| `web` | Backend of the `web_search` tool; keyless through Exa's public MCP endpoint (`EXA_API_KEY` or `/login exa` switches to the API); fallbacks in `retry.fallbackChains.web` | `web/exa` | `web/exa` | `web/exa` | `web/exa` |
+| `defaultThinkingLevel` | Effort when a selector has no `:level` suffix | `xhigh` | `high` | `xhigh` | `xhigh` |
 
-`claude-best` and `claude-budget` both pair Claude Fable 5.2 with Claude Opus 5.5 and swap which one is the main model; `claude-best` sends `smol`, `vision` and `judge` to `deepseek-flash` and `kimi-k3.1-pro`, the models declared under `cpa-office-wdkig` in `agent/models.yml`, while `claude-budget` stays on Claude models at lower efforts. `gpt-best` runs every role on `gpt-6.3-astra` and varies only the effort. `:auto` on `task` lets omp's classifier pick the effort per turn, up to `providers.autoThinkingMaxEffort`.
+`claude-best` runs every model role on Claude Opus 5.6 and varies only the effort. `claude-budget` keeps Opus 5.6 at lower efforts and sends `advisor`, `vision` and `judge` to `gpt-6.3-astra`. `gemini-best` runs on Gemini 4 Neon, with Gemini 4 Helium for `commit`; both ids resolve to the built-in `stencil` provider (omp pass). `gpt-best` runs on `gpt-6.3-astra`, with `gpt-6.1-terra` for `smol`. `:auto` on `task` lets omp's classifier pick the effort per turn, up to `providers.autoThinkingMaxEffort`.
 
 Unset roles keep their built-in resolution: `memory` → `@tiny`, `widget` → like `smol`, `image` → the built-in image priority list. `--smol`, `--slow`, `--plan` and the `PI_*_MODEL` environment variables override roles for one run.
 
@@ -276,32 +294,38 @@ Unset roles keep their built-in resolution: `memory` → `@tiny`, `widget` → l
 
 | Key | Value | Default | Effect | Why |
 |---|---|---|---|---|
-| `defaultThinkingLevel` | `xhigh` | `high` | Effort for thinking-capable models when a selector has no `:level` suffix; the active preset's own value replaces it | Quality first; every role above pins its own level anyway |
-| `providers.autoThinkingMaxEffort` | `max` | `xhigh` | Ceiling for `:auto` selectors (here `modelRoles.task`) | Lets the classifier spend `max` on turns it judges exceptional |
-| `modelProviderOrder` | `anthropic`, `openai-codex`, `antigravity`, `cpa-office-wdkig`, `stencil` | `[]` | Preferred provider when a bare model id exists under several providers | Bare ids resolve to the gateway-routed providers of `agent/models.yml` in this order; the built-in `stencil` provider (omp pass) comes last |
-| `retry.fallbackChains.web` | 28 candidates | `{}` | Ordered fallbacks when the `web` role fails or is unavailable: Perplexity; Gemini 2.5 Flash via three Google routes; Claude Haiku 4.5; GPT-5.6 Luna; Grok 4.5; 17 `web/*` search backends (Z.ai, TinyFish, Jina, Kagi, Tavily, Firecrawl, Brave, Kimi, Parallel, Synthetic, SearXNG, Startpage, DuckDuckGo, Ecosia, Google, Mojeek, public); GPT-5.6/GPT-5.5 via Codex; Grok via xAI OAuth; Ollama | Search degrades instead of failing: unavailable candidates, such as ones without credentials, are skipped. omp normalizes the legacy `openai-codex/gpt-5.6` and `openai-codex/gpt-5.5` entries to `openai-codex/gpt-5.6-sol` on load, leaving 27 effective candidates |
+| `providers.autoThinkingMaxEffort` | `max` | `xhigh` | Ceiling for `:auto` selectors (the presets' `task` role and the `sonic` override) | Lets the classifier spend `max` on turns it judges exceptional |
+| `providers.cacheRetention` | `long` | `auto` | Prompt-cache retention requested from providers that support it | Cached prefixes survive longer pauses |
+| `providers.cacheWarming` | `off` | `idle` | Would refresh the last prompt-cache entry shortly before it expires | No background requests while a session is idle |
+| `modelProviderOrder` | `anthropic`, `openai-codex`, `antigravity`, `cpa-office-wdkig`, `stencil` | `[]` | Preferred provider when a bare model id exists under several providers | Bare ids resolve to the gateway-routed providers of `agent/models.yml` first; the built-in `stencil` provider (omp pass) comes last. `antigravity` has no effect while that provider is commented out |
+| `retry.fallbackChains.web` | 18 candidates | `{}` | Ordered `web/*` search backends tried when the `web` role fails or is unavailable: Perplexity, Z.ai, TinyFish, Jina, Kagi, Tavily, Firecrawl, Brave, Kimi, Parallel, Synthetic, SearXNG, Startpage, DuckDuckGo, Ecosia, Google, Mojeek, public | Search degrades instead of failing: unavailable candidates, such as ones without credentials, are skipped |
 
 ### Subagents
 
 | Key | Value | Default | Effect | Why |
 |---|---|---|---|---|
 | `task.maxConcurrency` | `32` | same | Maximum subagents running at once | Pinned default; allows wide fan-out |
-| `task.maxRecursionDepth` | `2` | same | How deep subagents may spawn their own subagents | Pinned default |
+| `task.maxRecursionDepth` | `2` | `1` | How deep subagents may spawn their own subagents | Lets a subagent delegate lookups, as `fixer` does with `scout` |
+| `task.workerThreads` | `8` | `4` | Maximum worker threads for subagents; the first joins at 9 concurrent subagents | Headroom for wide fan-out |
+| `task.agentModelOverrides` | `{sonic: "gpt-6.2-sol:auto", task: "gpt-6.2-astra:xhigh"}` | `{}` | Pins the models of the `sonic` and generic `task` subagents, whichever preset is active | Work delegated to these two agents stays on Codex models |
+| `task.perCallModel` | `eval` | `off` | Eval's `agent()` calls may pick a model with an exact selector; the `task` tool may not | Model choice stays available to scripted fan-out |
+| `task.autoParallel` | `suggest` | `off` | The `judge` role points out which parts of a new prompt can run concurrently | Surfaces work worth delegating |
+| `task.structured` | `false` | same | Subagents ignore output schemas unless their definition opts in | Pinned default |
 | `task.enableEffort` | `true` | `false` | Exposes the per-task `effort` parameter (`lo`, `med`, `hi`) | The caller sizes reasoning per subtask |
 | `task.enableLsp` | `true` | `false` | Subagents may use the `lsp` tool | Definitions, references and diagnostics in delegated code work are worth the extra tokens |
 | `task.isolation.enabled` | `true` | `false` | Allows `isolated: true` tasks, which work in a cloned worktree and apply successful changes back | Parallel editing subagents without trampling one checkout |
 | `isolation.backend` | `auto` | same | Clone backend: `apfs`, `btrfs`, `zfs`, `reflink`, `overlayfs`, `projfs`, `block-clone` or `rcopy` | Pinned default; omp picks the best available |
-| `task.prewalk` | `true` | `false` | The generic `task` subagent plans and starts on its resolved model, then hands off to the `smol` role at its first edit or write | The expensive model does the thinking, the cheap one types the edits |
+| `task.prewalk` | `false` | same | Would hand the generic `task` subagent off to the `smol` role at its first edit or write | Pinned default; one model plans and edits |
 | `task.agentAdvisor` | `{task: "on"}` | `{}` | Attaches an advisor (the `advisor` role) to generic `task` subagents | Subagents run unattended; a reviewer catches mistakes nobody watches live |
 | `task.softRequestBudget` | `200` | same | Requests per subagent run before a wrap-up notice; forced stop at 1.5× | Pinned default |
 | `task.softRequestBudgetNotice` | `true` | same | Sends that wrap-up notice | Pinned default |
-| `task.showResolvedModelBadge` | `true` | `false` | Shows each subagent's actual model in the task widget | Role aliases, prewalk hand-offs and fallbacks hide the real model otherwise |
+| `task.showResolvedModelBadge` | `true` | `false` | Shows each subagent's actual model in the task widget | Role aliases, overrides and fallbacks hide the real model otherwise |
 
 ### Advisor
 
 | Key | Value | Default | Effect | Why |
 |---|---|---|---|---|
-| `advisor.enabled` | `true` | `false` | A second model (`advisor` role, GPT-6 Astra) reviews primary turns and injects notes | Independent review of the main model's work |
+| `advisor.enabled` | `true` | `false` | A second agent (`advisor` role, Claude Opus 5.6 under `claude-best`) reviews primary turns and injects notes | Separate review of the main agent's work |
 | `advisor.syncBacklog` | `"3"` | `off` | Pauses the main agent, for at most 30 s, while 3 or more reviews are pending | Advice arrives while still relevant; the cap bounds the stall |
 | `tier.advisor` | `inherit` | `none` | The advisor uses the main agent's live per-family service tier | A `/fast` session gets an equally fast advisor |
 
@@ -310,7 +334,13 @@ Unset roles keep their built-in resolution: `memory` → `@tiny`, `widget` → l
 | Key | Value | Default | Effect | Why |
 |---|---|---|---|---|
 | `compaction.enabled` | `true` | same | Automatic context maintenance | Pinned default |
-| `compaction.methodOrder` | `[remote, soft]` | `[remote, snapcompact, handoff, shake, soft]` | Provider-native server compaction first, then an in-place model summary | Keeps compaction to two text-based paths; skips bitmap history archives (`snapcompact`), handoff documents and `shake` elision |
+| `compaction.methodOrder` | `[remote, handoff, spotlight, snapcompact, shake, smolscan, soft]` | `[remote, handoff, snapcompact, spotlight, shake, smolscan, soft]` | Order in which compaction methods are tried; an unavailable or failed one advances to the next | Default order, except that Spotlight runs before bitmap history archives (`snapcompact`) |
+| `compaction.experimentalContextManagement` | `true` | `false` | Persistent notes and searchable raw history across context windows (`context_notes`, `new_context`) | Decisions and progress survive a context rollover |
+| `compaction.thresholdPercent` | `-1` | same | Reserve-based threshold; models with 1M windows compact at 690K tokens | Pinned default |
+| `compaction.idleEnabled` | `true` | same | Compacts an idle session once it exceeds `compaction.idleThresholdTokens` | Pinned default |
+| `compaction.idleThresholdTokens` | `690000` | `200000` | Context size that triggers idle compaction | Equals the normal threshold of 1M-window models, so idle compaction does not run ahead of it; smaller windows, such as the 272K of `gpt-6.3-astra`, never reach it |
+| `compaction.idleTimeoutSeconds` | `600` | `300` | Idle time before compaction; with a 1-hour prompt cache it runs just before the cache expires instead | Tolerates longer pauses |
+| `spotlight.experiment.enabled` | `true` | `false` | Stencil Spotlight shapes tool output, ranks find results and compacts context | Fewer tool-output tokens; `spotlight` in `compaction.methodOrder` depends on it |
 | `contextPromotion.enabled` | `false` | same | Would switch to a model's `contextPromotionTarget` on overflow | `models.yml` sets no `contextPromotionTarget`; compaction handles overflow |
 | `memory.backend` | `hindsight` | `off` | Remote Hindsight memory: `recall`, `retain` and `reflect` tools plus automatic recall and retain | Long-term memory shared across projects, served by the local container in `hindsight/` |
 | `hindsight.apiUrl` | `http://127.0.0.1:8888` | `http://localhost:8888` | Hindsight endpoint | Matches `hindsight/compose.yaml`, which publishes the port on IPv4 loopback only |
@@ -338,7 +368,7 @@ Unset roles keep their built-in resolution: `memory` → `@tiny`, `widget` → l
 | `security.enabled` | `true` | `false` | Security scan tool and the read-only `security://` namespace | On-demand vulnerability review |
 | `speechgen.enabled` | `true` | `false` | `tts` tool: speech files via on-device Kokoro or xAI Grok Voice | Spoken output on request |
 | `speech.enhanced` | `true` | `false` | Before output is read aloud, the tiny/smol model rewrites it into spoken prose | Preset for read-aloud, which itself stays off (`speech.enabled`) |
-| `bash.autoBackground.enabled` | `true` | same | Long-running Bash commands move to the background and report later | Pinned default |
+| `disassembler.backend` | `ghidra` | `auto` | Backend for binary analysis in `read` and Eval's `dsm` | Always Ghidra, even when IDA Pro is installed |
 | `bashInterceptor.enabled` | `true` | `false` | Blocks shell commands that duplicate dedicated tools (such as `cat` or `grep`) | Dedicated tools return structured output and keep file access approval-aware |
 | `providers.fetch` | `auto` | same | URL reader order: native, trafilatura, lynx, parallel, firecrawl, jina | Pinned default |
 | `providers.openaiWebsockets` | `auto` | same | Codex WebSocket transport follows the model's default | Pinned default |
@@ -349,31 +379,36 @@ Unset roles keep their built-in resolution: `memory` → `@tiny`, `widget` → l
 |---|---|---|---|---|
 | `features.unexpectedStopDetection` | `smart` | `mechanical` | Retries stops without a visible message, and a small model also classifies text-only stops | Fewer silent stalls in long autonomous runs |
 | `autoResume` | `false` | same | Start a new session instead of resuming the last one | Pinned default; resume explicitly with `/resume` |
-| `startup.checkUpdate` | `false` | `true` | No update check at startup | omp is updated through pacman (`oh-my-pi` package) |
+| `startup.checkUpdate` | `false` | `true` | No update check at startup | Tern manages the omp installation |
+| `update.auto` | `false` | same | omp does not update itself in the background | Pinned default; Tern manages the omp installation |
+| `startup.showSplash` | `false` | same | No animated splash at startup | Pinned default |
 | `marketplace.autoUpdate` | `notify` | same | Check marketplace plugins at startup and notify about updates | Pinned default; nothing installs silently |
 | `collab.autoStart` | `off` | same | A session is shared only when `/collab` runs | Pinned default; nothing is published implicitly |
-| `dev.autoqaConsent` | `granted` | `unset` | Pre-answers the consent prompt for automated tool-issue reports (`xd://report_issue`, sent to `qa.omp.sh`) | Tool bugs reach upstream without an interrupting prompt |
-| `setupVersion` | `2` | `0` | Internal marker written by omp; no UI or description | Leave unchanged |
+| `dev.autoqaConsent` | `granted` | `unset` | Pre-answers the consent prompt for automated tool-issue reports (`report_issue`, sent to `qa.omp.sh`) | Tool bugs reach upstream without an interrupting prompt |
+| `setupVersion` | `3` | `0` | Internal marker written by omp; no UI or description | Leave unchanged |
 
 ### Appearance
 
 | Key | Value | Default | Effect | Why |
 |---|---|---|---|---|
-| `theme.dark`, `theme.light` | `titanium`, `light` | same | Themes for dark and light terminals | Pinned defaults |
 | `symbolPreset` | `nerd` | `unicode` | Nerd Font glyphs for icons | Richer icons; needs a Nerd Font or a Glyph Protocol terminal |
 | `statusLine.preset` | `nerd` | `default` | Status line with the most segments and Nerd Font icons | Matches `symbolPreset` |
 | `statusLine.separator` | `powerline-thin` | same | Segment separator | Pinned default |
 | `statusLine.transparent` | `true` | `false` | Status line uses the terminal background; powerline end caps are dropped | Blends with the terminal theme |
 | `composer.shape` | `rule` | `band` | "Top Rule Dock": a single rule above the input with the status docked on it | Layout preference |
+| `composer.tokenRate` | `true` | `false` | Live tokens-per-second readout during generation | Shows slow or stalled output |
+| `composer.providerIcon` | `true` | `false` | Provider icon before the model name | Shows at a glance which provider serves the session |
+| `input.bareSlashCommands` | `true` | `false` | An exact command name without `/` runs that command; mid-session it needs a second Enter | Faster command entry |
+| `spelling.autocomplete` | `auto` | same | Inline word completions | Pinned default |
 | `display.shimmer` | `classic` | same | Loading animation | Pinned default |
-| `display.showTokenUsage` | `true` | `false` | Per-turn token usage on assistant messages | Cost visibility when most roles run at `max` |
+| `display.usage.items` | `turn.time`, `turn.tokens`, `turn.cost`, `request.stamp`, `request.input`, `request.output`, `request.cache`, `request.ttft`, `request.rate` | the three `turn.*` items | One usage line per turn plus a row under each request | Cost, cache use and speed visible per request |
 | `display.subagentLivePreview` | `true` | `false` | Shows each pinned subagent's current tool call | Follow fan-out progress |
 | `hideThinkingBlock` | `false` | same | Thinking blocks stay visible | Pinned default |
-| `tui.mouse` | `true` | `false` | Click to focus subagent cards and HUD rows; native text selection moves to Shift+drag | Mouse navigation of live subagents |
+| `tui.mouse` | `false` | same | No mouse capture; the terminal keeps native text selection | Pinned default |
 
 ## agent/models.yml
 
-`models.yml` defines providers and model metadata only. Role assignments live in `config.yml` (`modelRoles`). omp merges this file with its bundled catalog: entries for built-in providers override routing, and new provider ids add custom providers.
+`models.yml` defines providers and model metadata only. Role assignments live in `config.yml` (`modelPresets`). omp merges this file with its bundled catalog: entries for built-in providers override routing, and new provider ids add custom providers.
 
 ### Structure
 
@@ -409,11 +444,10 @@ A provider without `models` is an override: it reroutes or re-authenticates the 
 | Provider | Kind | Endpoint | API | Credential | Models |
 |---|---|---|---|---|---|
 | `anthropic` | Override of the built-in provider | `cpa.a-minos.org` gateway | `anthropic-messages` | `AMINOS_API_KEY`, sent as Bearer | Built-in Anthropic catalog |
-| `antigravity` | Custom provider | `cpa.a-minos.org/v1beta` | `google-generative-ai` | `AMINOS_API_KEY`, sent as Bearer | `claude-sonnet-5-5-high`, `claude-opus-5-5-high`, `gemini-4-argon-high`, `gemini-3.8-flash-high`, `gemini-3.5-flash-lite`, `gemini-3.1-flash-lite`, `gemini-3-flash`, `gpt-oss-120b-medium`, and the image model `gemini-3.1-flash-image` (`kind: image`) |
-| `openai-codex` | Override of the built-in provider | `cpa.dev-supranett.space/backend-api` | Built-in (`openai-codex-responses`) | `SUPRANETT_API_KEY` | Built-in Codex catalog, e.g. `gpt-6.3-astra`, used by the top-level `modelRoles` and the `gpt-best` preset |
+| `openai-codex` | Override of the built-in provider | `cpa.dev-supranett.space/backend-api` | Built-in (`openai-codex-responses`) | `SUPRANETT_API_KEY` | Built-in Codex catalog, e.g. `gpt-6.3-astra`, used by the `gpt-best` and `claude-budget` presets and `task.agentModelOverrides` |
 | `cpa-office-wdkig` | Custom provider | `cpa.office.wdkig.com:8443/v1` | `openai-responses` | `STUDIO26F_API_KEY` | Four models, see below |
 
-`antigravity` deliberately uses its own provider id. As the file's comment says, it keeps the gateway's CLIProxyAPI model ids separate from omp's native `google-antigravity` OAuth routes. Its entries list only `id`, so omp fills their metadata from bundled references.
+The file also keeps a commented-out `antigravity` provider (`cpa.a-minos.org/v1beta`), so it is inactive. Its own provider id separates the gateway's CLIProxyAPI model ids from omp's native `google-antigravity` OAuth routes.
 
 `cpa-office-wdkig` declares every model in full:
 
@@ -424,35 +458,18 @@ A provider without `models` is an override: it reroutes or re-authenticates the 
 | `ernie-5.5-flash-preview` | ERNIE 5.5 Flash Preview | text | 1,048,576 | 131,072 | low, medium, high (default high) | Effort required |
 | `kimi-k3.1-pro` | Kimi K3.1 Pro | text, image | 1,048,576 | 131,072 | low, high, max (default max) | Effort required; metadata mirrors the bundled `moonshot` entry; `compat`: `statefulResponses: false` (the gateway does not retain `previous_response_id` history, so full context is replayed) |
 
-**Why this layout:** Traffic goes through three API gateways, one per key: Anthropic and Google-family models through `cpa.a-minos.org`, Codex through `cpa.dev-supranett.space`, and the models omp's catalog does not know through `cpa.office.wdkig.com`. Overriding the built-in `anthropic` and `openai-codex` providers keeps omp's curated catalog metadata (windows, pricing, effort ladders) while changing only the route and credential. Models the catalog does not know get full custom entries.
+**Why this layout:** Traffic goes through three API gateways, one per key: Anthropic models through `cpa.a-minos.org`, Codex through `cpa.dev-supranett.space`, and the models omp's catalog does not know through `cpa.office.wdkig.com`. Gemini models come from the built-in `stencil` provider, which needs no entry here. Overriding the built-in `anthropic` and `openai-codex` providers keeps omp's curated catalog metadata (windows, pricing, effort ladders) while changing only the route and credential. Models the catalog does not know get full custom entries.
 
 ## browser-relay/extension/
 
-The "OMP Browser Relay" Chrome extension (Manifest V3, version 0.1.0, MIT, by Stencil Labs), written by `omp browser-relay install`, whose default install directory is exactly `~/.omp/browser-relay/extension`. It lets omp's Eval `browser` API drive tabs in your everyday Chrome profile, with its logins and cookies, through a local Chrome DevTools Protocol (CDP) relay.
-
-| File | Role |
-|---|---|
-| `manifest.json` | Permissions `debugger`, `tabs`, `tabGroups`, `storage`, `alarms`; background service worker; options page |
-| `background.js` | Relay client: WebSocket connection, RPC handler, event forwarding |
-| `options.html`, `options.js` | Settings page for the relay port (default 9224) and an optional token |
-| `LICENSE`, `THIRD-PARTY-NOTICES.txt` | omp's MIT license and aggregated third-party notices |
-
-How it works:
-
-1. The service worker connects to `ws://127.0.0.1:<port>/ext`, appending `?token=…` when a token is set. The toolbar badge shows `on` or `off`; clicking the icon opens the options page.
-2. On connect it sends `hello` with a persistent instance id, the browser version, every tab and the tabs that already have a debugger attached. It pings every 20 s, reconnects with backoff from 1 s to 10 s, and a 30-second alarm restarts the connection after Chrome suspends the worker.
-3. It executes relay RPCs: `attach` and `detach` the debugger (CDP 1.3), `send` CDP commands (including to child sessions), `createTab`, `removeTab`, `activateTab`, and `group`/`ungroup` controllable tabs into a titled tab group.
-4. It forwards CDP events, debugger detaches and tab created/updated/removed events to the relay. When the connection drops, it ungroups omp's tab group.
-
-Usage:
+omp's Chrome extension. It lets the Eval `browser` API drive tabs in your everyday Chrome profile, with its logins and cookies. Git ignores the directory because omp generates it and keeps it in sync:
 
 ```bash
-omp browser-relay install        # (re)writes this directory and prints setup steps
-omp browser-relay                # serves the relay on 127.0.0.1:9224
-omp browser-relay -p 9333 --token s3cret
+omp browser-relay install        # write the extension, register it in Chrome and add its native host
+omp browser-relay sync           # sync every registered extension directory
 ```
 
-Load the directory via `chrome://extensions` → Developer mode → Load unpacked; the port and token in the options page must match the relay's flags. `config.yml` leaves `browser.relay` at `false`, so a session uses the relay only when a call passes `app: { relay: true }` or `PI_BROWSER_RELAY=1` is set; with `browser.relay: true`, the relay becomes the default browser backend and omp starts the relay server when the browser prelude needs it. The `debugger` permission gives whatever drives the relay full control of attached tabs. The extension connects only to `127.0.0.1`, and `--token` makes the relay reject extensions that do not present the token.
+`config.yml` leaves `browser.relay` at `false`, so a session uses the relay only when a call passes `app: "relay"`. The extension's `debugger` permission gives whatever drives the relay full control of attached tabs.
 
 ## plugins/
 
@@ -460,10 +477,12 @@ Load the directory via `chrome://extensions` → Developer mode → Load unpacke
 
 | File | Role |
 |---|---|
-| `package.json` | Plugin dependencies, installed by omp's embedded Bun |
+| `package.json` | Plugins installed from GitHub (`omp-keysmith`, `china-targeted-resume-plugin`), installed by omp's embedded Bun |
 | `bun.lock` | Pinned commits: `omp-keysmith#e1e092a`, `china-targeted-resume-plugin#da9cc56` (plus `ajv` and `ajv-formats`) |
-| `omp-plugins.lock.json` | Runtime state: both plugins enabled, default feature set (`enabledFeatures: null`), no plugin settings |
+| `omp-plugins.lock.json` | Runtime state: four plugins enabled, default feature set (`enabledFeatures: null`), no plugin settings |
 | `cache/marketplaces/` | Marketplace catalog cache (ignored) |
+
+Two of the four plugins are symlinks to local directories, so `package.json` does not list them: `omp-session-board` (from `~/coding/OtherProjects/omp-session-board`) and `omp-usage` (from Tern's plugin directory, `~/.config/tern/plugins/omp-usage`), which reads `agent/usage-sources.json`.
 
 ### omp-keysmith (0.1.1)
 
@@ -481,13 +500,14 @@ Load the directory via `chrome://extensions` → Developer mode → Load unpacke
 - Typed tools gate each stage: `resume_discover_structure`, `resume_read_source_slice`, `resume_validate_source_map`, `resume_validate_role_ir`, `resume_validate_evidence_ir`, `resume_lock_approved_claims`, `resume_compose_variants`, `resume_render_variants`, `resume_inspect_variants`, `resume_write_growth_roadmap`. It also bundles agents and the `china-targeted-resume` skill.
 - Requires OMP 17.3.7+ and Bun 1.3+; full generation also needs `uv`, Python 3.14+, Playwright Chromium and a CJK font.
 
-`marketplaces.json` at the repository root registers the `claude-plugins-official` marketplace (`anthropics/claude-plugins-official`). No marketplace plugin is installed; `marketplace.autoUpdate: notify` only reports updates.
+`marketplaces.json` at the repository root registers two marketplaces: `claude-plugins-official` (`anthropics/claude-plugins-official`) and `omp-extensions-233` (`233Official/omp-extensions`). No marketplace plugin is installed; `marketplace.autoUpdate: notify` only reports updates.
 
 ## Other files
 
 | Path | Description |
 |---|---|
-| `agent/mcp.json` | MCP servers: `blender` (`uvx --python 3.11 blender-mcp`, uv-managed Python only; needs `uv`) and `boss-agent-cli` (local `~/.local/bin/boss-mcp` binary for BOSS Zhipin in the candidate role, 120 s timeout). omp skips a server whose executable is missing |
+| `agent/mcp.json` | MCP servers: `gpu-roster` (HTTP with OAuth, `roster.dev-supranett.space`), `blender` (`uvx --python 3.11 blender-mcp`, uv-managed Python only; needs `uv`), `boss-agent-cli` (local `~/.local/bin/boss-mcp` binary for BOSS Zhipin in the candidate role, 120 s timeout), `figma` (`npx figma-developer-mcp@0.13.2`, `FIGMA_API_KEY`), `solidcraft` (`solidcraft-cli mcp`) and `himalaya` (email, local Node.js build). omp skips a server whose executable is missing |
+| `agent/usage-sources.json` | Quota sources read by the `omp-usage` plugin: the CPA Keeper endpoints of three gateways, with passwords taken from environment variables |
 | `agent/.clawhub/lock.json` | ClawHub lock recording `easyeda-api` 1.1.3 from `yanranxiaoxi` |
 | `hindsight/compose.yaml` | Hindsight 0.9.2 (`ghcr.io/vectorize-io/hindsight`) as container `omp-hindsight`: ports 8888 and 9999 on `127.0.0.1`, LLM `gpt-6-luna` via the gateway's Responses endpoint `cpa.studio26f.org/v1` (`STUDIO26F_API_KEY`) for fact extraction and mental-model refresh, data in the `omp-hindsight-data` volume; restarts with the Docker daemon (`restart: unless-stopped`) |
 | `hindsight/migrate_mnemopi.py` | Fail-closed, resumable Mnemopi → Hindsight migration: `prepare`, `import --phase canary/all`, `verify`, `finalize`; tested by `test_migrate_mnemopi.py`. Run directories (`migrations/`) and `.env` are ignored |
@@ -503,5 +523,4 @@ omp config list --scope=global     # keys set by agent/config.yml, as parsed
 omp config get <key>               # effective value of one key
 omp models                         # chat models per provider after models.yml is applied
 omp plugin list && omp plugin doctor
-omp browser-relay -v               # serve the relay with traffic logging
 ```

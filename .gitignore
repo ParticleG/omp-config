@@ -14,6 +14,7 @@
 /agent/kimi-device-id
 /agent/last-changelog-version
 /agent/secret-placeholder.key
+/agent/seen-defaults.json
 /plugins/installed_plugins.json
 
 /agent/blobs/
@@ -26,6 +27,7 @@
 /agent/predict/ngram/
 /agent/sessions/
 /agent/skills/easyeda-api/node_modules/
+/agent/skills/solidcraft-*/
 /agent/terminal-sessions/
 /agent/webcache/
 /autoresearch/

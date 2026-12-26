@@ -44,6 +44,11 @@
       },
       "timeout": 120000
     },
+    "solidcraft": {
+      "type": "stdio",
+      "command": "/usr/bin/solidcraft-cli",
+      "args": ["mcp"]
+    },
     "himalaya": {
       "type": "stdio",
       "command": "node",

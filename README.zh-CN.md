@@ -2,11 +2,11 @@
 
 [English](README.md) | **简体中文**
 
-本仓库对终端编程代理 [oh-my-pi（omp）](https://github.com/can1357/oh-my-pi) 的用户级配置做版本管理。仓库直接位于 omp 的默认配置根目录 `~/.omp`，omp 原地读取其中的文件；`agent/` 是当前生效的 agent 目录（可用 `omp config path` 查看）。配置面向 **omp 18.14**，通过 Arch Linux 软件包 `oh-my-pi` 安装。
+本仓库对终端编程代理 [oh-my-pi（omp）](https://github.com/can1357/oh-my-pi) 的用户级配置做版本管理。仓库直接位于 omp 的默认配置根目录 `~/.omp`，omp 原地读取其中的文件；`agent/` 是当前生效的 agent 目录（可用 `omp config path` 查看）。配置面向 **omp 19.8**，由 Tern 安装和更新（`~/.local/bin/omp`）。
 
-Git 只跟踪手工维护的文件：设置、模型路由、提示词文件、一个自定义子代理（subagent）、一个事件 hook、一个自定义工具、技能（skill）、browser-relay 扩展、插件清单以及自托管记忆服务。运行时状态由 `.gitignore` 排除：SQLite 数据库（`agent.db`、`history.db`、`models.db` 等）、会话、blob、缓存、日志、记忆、worktree（`wt/`）以及所有 `node_modules/`。
+Git 只跟踪手工维护的文件：设置、模型路由、提示词文件、一个自定义子代理（subagent）、一个事件 hook、一个自定义工具、技能（skill）、插件清单以及自托管记忆服务。运行时状态和可重新安装的文件由 `.gitignore` 排除：SQLite 数据库（`agent.db`、`history.db`、`models.db` 等）、会话、blob、缓存、日志、记忆、worktree（`wt/`）、browser-relay 扩展、`solidcraft-*` 技能以及所有 `node_modules/`。
 
-文中引用的默认值来自 omp 18.14 的设置 schema，通过在空 agent 目录上运行 `omp config list --json` 读取。
+文中引用的默认值来自 omp 19.8.14 的设置 schema，通过在空 agent 目录上运行 `omp config list --json` 读取。
 
 ## 目录
 
@@ -38,13 +38,14 @@ Git 只跟踪手工维护的文件：设置、模型路由、提示词文件、�
 | `agent/hooks/post/webhook-notifier.ts` | 在运行结束或需要用户操作时发送 webhook 的扩展 |
 | `agent/rules/lark-cli-tool.md` | 引导 `lark-*` 技能改用 `lark_cli` 工具的规则 |
 | `agent/tools/lark-cli.ts` | 封装飞书/Lark CLI 的自定义工具 `lark_cli` |
-| `agent/skills/` | 六个本地技能 |
+| `agent/skills/` | 七个受跟踪的技能 |
 | `agent/feishu-safe.yml` | 处理飞书事务时按需启用的设置覆盖层（overlay） |
-| `agent/mcp.json` | MCP 服务器：Blender、BOSS 直聘 |
+| `agent/mcp.json` | MCP 服务器：GPU Roster、Blender、BOSS 直聘、Figma、SolidCraft、Himalaya |
+| `agent/usage-sources.json` | `omp-usage` 插件的额度来源 |
 | `agent/.clawhub/lock.json` | `easyeda-api` 技能的 ClawHub 安装锁 |
-| `browser-relay/extension/` | `omp browser-relay` 使用的 Chrome 扩展 |
+| `browser-relay/extension/` | 由 `omp browser-relay install` 生成的 Chrome 扩展（已忽略） |
 | `plugins/` | 插件清单、Bun 锁文件与启用状态 |
-| `marketplaces.json` | 已登记的插件市场（`anthropics/claude-plugins-official`） |
+| `marketplaces.json` | 已登记的插件市场（`anthropics/claude-plugins-official`、`233Official/omp-extensions`） |
 | `hindsight/` | Hindsight 记忆服务的 Docker Compose 文件，以及 Mnemopi → Hindsight 迁移工具 |
 | `openai-analysis.md` | Artificial Analysis 基准笔记：GPT-5.6 Luna/Sol 各推理档位的成本、耗时与得分 |
 | `package.json`、`tsconfig.json`、`bun.lock` | 编辑 `.ts` 文件所需的 TypeScript 类型（`@oh-my-pi/pi-coding-agent`、`@types/bun`） |
@@ -52,14 +53,16 @@ Git 只跟踪手工维护的文件：设置、模型路由、提示词文件、�
 
 ## 新机器部署
 
-1. 安装 omp 18.14 或更高版本，并把本仓库克隆到 `~/.omp`。
+1. 安装 omp 19.8.14 或更高版本，并把本仓库克隆到 `~/.omp`。
 2. 导出配置引用的凭据：
 
    | 变量 | 使用方 |
    |---|---|
-   | `AMINOS_API_KEY` | `agent/models.yml` 中的 `anthropic` 与 `antigravity` provider |
+   | `AMINOS_API_KEY` | `agent/models.yml` 中的 `anthropic` provider |
    | `SUPRANETT_API_KEY` | `openai-codex` provider |
    | `STUDIO26F_API_KEY` | `cpa-office-wdkig` provider；`hindsight/compose.yaml` 中 Hindsight 使用的 LLM |
+   | `FIGMA_API_KEY` | `figma` MCP 服务器 |
+   | `AMINOS_CPA_KEEPER_PASSWORD`、`STUDIO26F_CPA_KEEPER_PASSWORD`、`SUPRANETT_CPA_KEEPER_PASSWORD` | 可选；`agent/usage-sources.json` 中的额度来源 |
    | `OMP_SESSION_WEBHOOK_URL`、`OMP_SESSION_WEBHOOK_TOKEN` | 可选；启用 [webhook-notifier](#agenthookspostwebhook-notifierts) |
    | `EDGEONE_API_KEY` | 可选；`zhuque` 技能调用 EdgeOne Makers 时使用 |
 
@@ -72,10 +75,24 @@ Git 只跟踪手工维护的文件：设置、模型路由、提示词文件、�
    omp plugin install github:ParticleG/china-targeted-resume-plugin
    ```
 
+   `omp-session-board` 与 `omp-usage` 链接自本地目录，需要用 `omp plugin link <path>` 重新链接（见 [plugins/](#plugins)）。
 5. 安装 EasyEDA 桥接依赖：`cd ~/.omp/agent/skills/easyeda-api && npm install`。
-6. 在 Chrome 中以“加载已解压的扩展程序”方式加载 `~/.omp/browser-relay/extension/`（见 [browser-relay/extension/](#browser-relayextension)）。
-7. 安装 MCP 服务器的前置程序：`blender` 需要 `uv`（提供 `uvx`），`boss-agent-cli` 需要位于 `~/.local/bin/boss-mcp` 的程序。缺少可执行文件时，omp 会为该服务器记录 `MCP tool load failed`，并在没有其工具的情况下继续启动。
-8. 可选：为编辑器中的 `.ts` 类型检查安装依赖：`cd ~/.omp && bun install`。
+6. 安装 browser-relay 扩展：`omp browser-relay install`（见 [browser-relay/extension/](#browser-relayextension)）。
+7. 安装 MCP 服务器的前置程序。缺少可执行文件时，omp 会为该服务器记录 `MCP tool load failed`，并在没有其工具的情况下继续启动。
+   - `blender`：`uv`（提供 `uvx`）
+   - `boss-agent-cli`：位于 `~/.local/bin/boss-mcp` 的程序
+   - `figma`：Node.js（`npx`）
+   - `himalaya`：Node.js，以及 `~/.local/share/himalaya-mcp/` 下的 `himalaya-mcp`
+   - `solidcraft`：`/usr/bin/solidcraft-cli`
+   - `gpu-roster`：无需本地程序，通过 OAuth 登录
+8. 可选：使用 SolidCraft 时，从与已安装的 `solidcraft-cli` 版本对应的上游标签复制技能：
+
+   ```bash
+   git clone --depth 1 --branch v0.73.0 https://github.com/tangency-labs/solidcraft /tmp/solidcraft
+   cp -r /tmp/solidcraft/skills/solidcraft-{modeling,editing,checking,mechanisms,sheetmetal} ~/.omp/agent/skills/
+   ```
+
+9. 可选：为编辑器中的 `.ts` 类型检查安装依赖：`cd ~/.omp && bun install`。
 
 ## agent/agents/fixer.md
 
@@ -85,13 +102,13 @@ Git 只跟踪手工维护的文件：设置、模型路由、提示词文件、�
 |---|---|---|
 | `name` | `fixer` | `task` 调用中使用的 agent 名称（`"agent": "fixer"`） |
 | `description` | “Fast execution specialist …” | 显示在 `task` 工具的 agent 列表中，父模型据此挑选 agent |
-| `model` | `[pi/smol]` | `pi/` 是角色别名的旧前缀（等同 `@smol`），因此模型经由 `smol` 角色解析（当前生效的 `claude-budget` 预设下为 `claude-opus-5-5:low`） |
+| `model` | `[pi/smol]` | `pi/` 是角色别名的旧前缀（等同 `@smol`），因此模型经由 `smol` 角色解析（当前生效的 `claude-best` 预设下为 `claude-opus-5-6:low`） |
 | `thinkingLevel` | `low` | 声明的推理档位。由于开启了 `task.enableEffort`，调用方为单个任务传入的 `effort`（`lo`/`med`/`hi`）在启动时优先 |
 | `spawns` | `[scout]` | `fixer` 可以再启动的 agent：内置的只读探索 agent `scout`，用于在任务中查找代码 |
 
 Markdown 正文就是该 agent 的系统提示词：拥有完整工具权限；只处理指派的目标及其直接相关的调用点或测试；输出简洁、不附工具记录；先做窄范围查找再读取所需片段；优先修改已有文件；除非明确要求，不新建 Markdown 文件或 mock；需求不清时提问而不是猜测；坚持到任务完成。
 
-**为什么这样设计：** 有界的机械性工作不需要主模型。把它交给廉价的 `smol` 角色（DeepSeek V4.1 Flash），可以把运行在 GPT-6.1 Sol 上的默认 `task` agent 留给开放性工作。
+**为什么这样设计：** 有界的机械性工作不需要主模型。把它交给 `smol` 角色（`low` 档位的 Claude Opus 5.6），可以把运行在 `gpt-6.2-astra:xhigh` 上的默认 `task` agent 留给开放性工作。
 
 ## agent/hooks/post/webhook-notifier.ts
 
@@ -185,14 +202,15 @@ omp 扫描每个 `agent/skills/<name>/SKILL.md`，在系统提示词中列出技
 | `codemap` | 为陌生仓库生成分层的 `codemap.md` 文档 | 仅在明确要求梳理或记录代码库时使用（开销大） | `scripts/codemap.mjs`（`init`、`changes`、`update`）把文件哈希保存在 `.slim/codemap.json`（会迁移旧的 `.slim/cartography.json`）；每个目录由一个 task agent 撰写该目录的 `codemap.md`；根目录的总图汇总各目录；在项目的 `AGENTS.md` 中加入 `## Repository Map` 小节。需要 Node.js | — |
 | `easyeda-api` | 嘉立创EDA（EasyEDA Pro）API 参考与实时控制 | “嘉立创EDA，启动！”、“EDA，启动！”，或 EasyEDA、PCB、原理图、封装等关键词 | API 参考（120 个类、62 个枚举、70 个接口、19 个类型别名）、文档源码格式规范（工程、原理图、PCB）、扩展开发指南；`scripts/bridge-server.mjs` 是 WebSocket 桥接服务，占用 49620–49629 中第一个空闲端口，在已连接的嘉立创EDA 窗口内执行 JavaScript。需要 Node.js 18+、`npm install`（`ws`）以及嘉立创EDA 中的 `run-api-gateway` 扩展。桥接服务会在打开的设计中执行任意代码：先备份工程，用完即停 | v1.1.3，来自 ClawHub（`yanranxiaoxi/easyeda-api`） |
 | `glab` | 正确、非交互地使用 GitLab CLI | 任何 GitLab 操作 | issue、MR、CI 速查；评论与线程回复；`glab api` 占位符及 `-f`/`-F`/`--form`/`--input` 的语义；常见错误（会打开编辑器的参数、`glab ci retry` 接收 job ID、`mr create` 必须带 `--push`） | 随 GitLab CLI 分发（`gitlab-org/cli`） |
+| `gpu-roster` | GPU 机器的预约、手动使用记录与每台机器的任务 | 查看 GPU 排期或运行状态、寻找空闲时段，或修改预约、使用记录、任务时 | `agent/mcp.json` 中 `gpu-roster` MCP 服务器的使用说明：未注明时区的时间按北京时间处理，查空闲时要考虑所有用途的预约，每次写入前先经用户确认 | — |
 | `simplify` | 保持行为不变的代码简化 | 理解行为之后，为提升可读性、降低复杂度时使用 | 五项原则（严格保持行为、遵循项目约定、清晰优于炫技、把握平衡、只改动相关范围）、四步流程与验证清单 | — |
 | `zhuque` | 腾讯朱雀 AIGC 文本检测 | 用户想知道一段文本是否由 AI 生成、AI 率是多少（朱雀检测、检测AI率、AIGC检测、`/zhuque`），或想对比修改前后的 AI 率时使用；只检测，从不改写 | `scripts/detect.py` 把 `--text` 或 `--file` 输入发送给 EdgeOne Makers 模型 `@makers/zhuque-text`，输出 Markdown 报告：整体 AI 率（AI + 疑似 AI）、人工占比、置信度、分段标签（0 人工、1 AI、2 疑似 AI）以及被标记段落的全文；`--json` 返回原始响应，`--is-merge` 把全文作为一段评分。仅用 Python 标准库；密钥只从 `EDGEONE_API_KEY` 读取；调用消耗 Makers 免费额度（每月 50 万 token）。它把 `anti-ai-foolish` 需要手工粘贴的朱雀检测自动化了 | 改编自 `ZimingADR/zhuque-skill`（提交 `3da7558`），MIT |
 
-会话中的技能列表还会出现 `lark-*`、`ssh`、`humanizer-zh` 和 `github-review-pr`；它们由 omp 从 `~/.agents/skills/` 加载，本仓库不跟踪。
+会话中的技能列表还会出现本仓库不跟踪的技能：omp 从 `~/.agents/skills/` 加载的 `lark-*`、`humanizer-zh`、`github-review-pr` 等，以及 `agent/skills/` 中的五个 `solidcraft-*` 技能。后者是 [`tangency-labs/solidcraft`](https://github.com/tangency-labs/solidcraft) 的原样副本，与已安装的 SolidCraft 版本绑定，因此由 `.gitignore` 排除。
 
 ## agent/tools/lark-cli.ts
 
-omp 在 `agent/tools/` 中发现的自定义工具工厂（`CustomToolFactory`）。它注册 `lark_cli` 工具（标签为 “Lark CLI”）；`tools.xdev` 开启时（默认开启），模型通过 `xd://lark_cli` 设备调用它。
+omp 在 `agent/tools/` 中发现的自定义工具工厂（`CustomToolFactory`）。它注册 `lark_cli` 工具（标签为 “Lark CLI”）；模型在 `bash` 中以 `lark_cli` 命令的形式调用它。
 
 - **输入：** `{ "args": ["<root-command>", "…"] }`，至少一个 argv 词元。
 - **执行：** 在会话工作目录中通过 `pi.exec` 运行 `lark-cli --profile omp-user <args…>`。不经过 shell，因此不存在转义、通配或命令拼接。返回去除首尾空白的 stdout 与 stderr；被取消或退出码非 0 时报错。
@@ -239,7 +257,7 @@ omp 在 `agent/tools/` 中发现的自定义工具工厂（`CustomToolFactory`�
 
 | 文件 | omp 的加载方式 | 是否传给 `task` 子代理 | 内容 |
 |---|---|---|---|
-| `AGENTS.md` | 用户级上下文文件，渲染在主会话与 advisor 的项目说明 `<repo-rules>` 块中 | 否 | 按技术栈列出 `~/coding` 子目录（WebStorm：TypeScript/Vue/Angular/Bun 等，GoLand：Go，CLion：C++23/CMake/vcpkg，PyCharm：Python/FastAPI 等，OtherProjects：Tauri/Rust/Terraform/Docker 等，DataGrip：SQL，OfficeAddinProjects：Office.js/React，WritersideProjects：文档）；查找项目的规则（忽略大小写与分隔符、支持部分匹配、优先在对应技术栈目录查找、多个匹配时询问） |
+| `AGENTS.md` | 用户级上下文文件，渲染在主会话与 advisor 的项目说明 `<repo-rules>` 块中 | 否 | 按技术栈列出 `~/coding` 子目录（WebStorm：TypeScript/Vue/Angular/Bun 等，GoLand：Go，CLion：C++23/CMake/vcpkg，PyCharm：Python/FastAPI 等，OtherProjects：Tauri/Rust/Terraform/Docker 等，DataGrip：SQL，OfficeAddinProjects：Office.js/React，WritersideProjects：文档，26FStudioProjects：26F Studio/Techmino）；查找项目的规则（忽略大小写与分隔符、支持部分匹配、优先在对应技术栈目录查找、多个匹配时询问） |
 | `APPEND_SYSTEM.md` | 原样追加在默认系统提示词与项目上下文之后，默认提示词保持完整 | 否 | 交互使用简体中文；代码、注释和项目文档使用英文；不翻译符号、命令、路径和配置键；遵循项目风格，与官方风格有实质冲突时先确认；Plan Mode 输出使用中文；工程范围规则：尊重明确决定、选择最简单的完整方案、只在有具体需求时加闸门或回退、移除 agent 自行添加的多余内容、保持兼容性契约、按比例验证、满足验收标准即停止 |
 | `RULES.md` | 名为 `RULES` 的常驻 always-apply 规则：完整正文随每次请求发送，会话开始以及 `/new`、`/clear` 时重新读取，无法改成条件规则 | 是 | 需要输入密码的命令（`sudo`、`su`、`ssh`）只能在前台 `pty: true` 的 Bash 调用中运行；禁止 `sudo -S`；密码不得出现在命令、环境变量、管道、文件或日志中；没有 PTY 时停止；只能在同一个 PTY 调用中用 `sudo -v` 复用凭据；工具无法确定的破坏性操作、权限/安全、数据迁移、外部接口、架构方向与 UI/UX 取舍必须先确认；优先使用 `ask` 工具并给出 2–5 个选项 |
 
@@ -247,28 +265,28 @@ omp 在 `agent/tools/` 中发现的自定义工具工厂（`CustomToolFactory`�
 
 ## agent/config.yml
 
-全局设置层。项目 `.omp/config.yml`、`--config` 覆盖层以及环境变量和 CLI 覆盖都位于它之上；上层的数组会整体替换而不是追加。本文件共设置 68 个键：39 个修改了内置默认值，29 个与默认值相同，用于在上游默认值变化时固定行为。
+全局设置层。项目 `.omp/config.yml`、`--config` 覆盖层以及环境变量和 CLI 覆盖都位于它之上；上层的数组会整体替换而不是追加。本文件共设置 85 个键：52 个修改了内置默认值，33 个与默认值相同，用于在上游默认值变化时固定行为。
 
-### 模型角色（`modelRoles`、`modelPresets`）
+### 模型角色（`modelPresets`）
 
-新会话从 `modelPreset` 指定的预设启动，当前为 `claude-budget`。预设中列出的角色会替换顶层 `modelRoles` 的对应项，预设的 `defaultThinkingLevel` 也会替换顶层的值。顶层 `modelRoles` 的选择器与 `gpt-best` 相同，只在没有预设生效时使用。用 `/modelpreset switch <name>` 切换预设。
+新会话从 `modelPreset` 指定的预设启动，当前为 `claude-best`。预设提供 `modelRoles` 与 `defaultThinkingLevel`；本文件没有在顶层设置这两项，因此没有预设生效时，omp 使用内置的角色默认值。用 `/modelpreset switch <name>` 切换预设。
 
-| 角色 | 用途 | `claude-best` | `claude-budget` | `gpt-best` |
-|---|---|---|---|---|
-| `default` | 主对话模型 | `claude-opus-5-5:xhigh` | `claude-fable-5-2:medium` | `gpt-6.3-astra:high` |
-| `task` | `task` 子代理的默认模型 | `claude-fable-5-2:auto` | `claude-opus-5-5:auto` | `gpt-6.3-astra:auto` |
-| `plan` | Plan Mode | `claude-fable-5-2:xhigh` | `claude-fable-5-2:high` | `gpt-6.3-astra:max` |
-| `slow` | 深度推理角色，属于模型切换循环（`smol` → `default` → `slow`） | `claude-fable-5-2:xhigh` | `claude-fable-5-2:high` | `gpt-6.3-astra:xhigh` |
-| `advisor` | 审阅主回合的 advisor（`advisor.enabled`） | `claude-fable-5-2:high` | `claude-opus-5-5:xhigh` | `gpt-6.3-astra:xhigh` |
-| `commit` | 生成提交信息与更新 changelog（`omp commit`） | `claude-fable-5-2:low` | `claude-opus-5-5:medium` | `gpt-6.3-astra:medium` |
-| `vision` | 图像分析，例如 `read screenshot.png?q=…` | `kimi-k3.1-pro:max` | `claude-sonnet-5-5:high` | `gpt-6.3-astra:medium` |
-| `smol` | 快速廉价角色：prewalk 交接目标、`fixer` agent、增强语音改写、`tiny` 的指向目标 | `deepseek-flash:max` | `claude-opus-5-5:low` | `gpt-6.3-astra:low` |
-| `tiny` | 会话标题等后台工作 | `"@smol"` | `"@smol"` | `"@smol"` |
-| `judge` | 判定调用（Eval 的 `judge()`、TTSR 的 `question` 规则） | `kimi-k3.1-pro:max` | `claude-opus-5-5:low` | `gpt-6.3-astra:medium` |
-| `web` | `web_search` 工具的后端；无需密钥即可通过 Exa 的公共 MCP 端点使用（设置 `EXA_API_KEY` 或 `/login exa` 后改走 API）；回退链见 `retry.fallbackChains.web` | `web/exa` | `web/exa` | `web/exa` |
-| `defaultThinkingLevel` | 选择器未带 `:level` 后缀时使用的档位 | `xhigh` | `high` | `xhigh` |
+| 角色 | 用途 | `claude-best` | `claude-budget` | `gemini-best` | `gpt-best` |
+|---|---|---|---|---|---|
+| `default` | 主对话模型 | `claude-opus-5-6:xhigh` | `claude-opus-5-6:high` | `gemini-4-neon:high` | `gpt-6.3-astra:high` |
+| `task` | 使用 `task` 角色的 agent；通用 `task` 子代理由 `task.agentModelOverrides` 固定 | `claude-opus-5-6:auto` | `claude-opus-5-6:auto` | `gemini-4-neon:auto` | `gpt-6.3-astra:auto` |
+| `plan` | Plan Mode | `claude-opus-5-6:max` | `claude-opus-5-6:xhigh` | `gemini-4-neon:xhigh` | `gpt-6.3-astra:max` |
+| `slow` | 深度推理角色，属于模型切换循环（`smol` → `default` → `slow`） | `claude-opus-5-6:max` | `claude-opus-5-6:xhigh` | `gemini-4-neon:xhigh` | `gpt-6.3-astra:xhigh` |
+| `advisor` | 审阅主回合的 advisor（`advisor.enabled`） | `claude-opus-5-6:xhigh` | `gpt-6.3-astra:max` | `gemini-4-neon:xhigh` | `gpt-6.3-astra:xhigh` |
+| `commit` | 生成提交信息与更新 changelog（`omp commit`） | `claude-opus-5-6:high` | `claude-opus-5-6:medium` | `gemini-4-helium:xhigh` | `gpt-6.3-astra:medium` |
+| `vision` | 图像分析，例如 `read screenshot.png?q=…` | `claude-opus-5-6:low` | `gpt-6.3-astra:medium` | `gemini-4-neon:medium` | `gpt-6.3-astra:medium` |
+| `smol` | 快速廉价角色：prewalk 交接目标、`fixer` agent、增强语音改写、`tiny` 的指向目标 | `claude-opus-5-6:low` | `claude-opus-5-6:low` | `gemini-4-neon:medium` | `gpt-6.1-terra:xhigh` |
+| `tiny` | 会话标题等后台工作 | `"@smol"` | `"@smol"` | `"@smol"` | `"@smol"` |
+| `judge` | 判定调用（Eval 的 `judge()`、TTSR 的 `question` 规则） | `claude-opus-5-6:low` | `gpt-6.3-astra:medium` | `gemini-4-neon:medium` | `gpt-6.3-astra:medium` |
+| `web` | `web_search` 工具的后端；无需密钥即可通过 Exa 的公共 MCP 端点使用（设置 `EXA_API_KEY` 或 `/login exa` 后改走 API）；回退链见 `retry.fallbackChains.web` | `web/exa` | `web/exa` | `web/exa` | `web/exa` |
+| `defaultThinkingLevel` | 选择器未带 `:level` 后缀时使用的档位 | `xhigh` | `high` | `xhigh` | `xhigh` |
 
-`claude-best` 与 `claude-budget` 都搭配使用 Claude Fable 5.2 和 Claude Opus 5.5，区别在于谁做主模型；`claude-best` 把 `smol`、`vision`、`judge` 交给 `deepseek-flash` 与 `kimi-k3.1-pro`，即 `agent/models.yml` 中 `cpa-office-wdkig` 下声明的模型，`claude-budget` 则全部使用 Claude 模型并降低档位。`gpt-best` 的所有角色都用 `gpt-6.3-astra`，只调整档位。`task` 上的 `:auto` 让 omp 的分类器按回合选择档位，上限为 `providers.autoThinkingMaxEffort`。
+`claude-best` 的所有模型角色都用 Claude Opus 5.6，只调整档位。`claude-budget` 以较低档位使用 Opus 5.6，并把 `advisor`、`vision`、`judge` 交给 `gpt-6.3-astra`。`gemini-best` 使用 Gemini 4 Neon，`commit` 使用 Gemini 4 Helium；两个 id 都解析到内置的 `stencil` provider（omp pass）。`gpt-best` 使用 `gpt-6.3-astra`，`smol` 使用 `gpt-6.1-terra`。`task` 上的 `:auto` 让 omp 的分类器按回合选择档位，上限为 `providers.autoThinkingMaxEffort`。
 
 未设置的角色保持内置解析：`memory` → `@tiny`，`widget` → 与 `smol` 相同，`image` → 内置图像优先级列表。`--smol`、`--slow`、`--plan` 参数和 `PI_*_MODEL` 环境变量可在单次运行中覆盖角色。
 
@@ -276,32 +294,38 @@ omp 在 `agent/tools/` 中发现的自定义工具工厂（`CustomToolFactory`�
 
 | 键 | 值 | 默认值 | 作用 | 原因 |
 |---|---|---|---|---|
-| `defaultThinkingLevel` | `xhigh` | `high` | 选择器未带 `:level` 后缀时，支持推理的模型所用的档位；生效预设自带的值会替换它 | 质量优先；上面每个角色本身已固定档位 |
-| `providers.autoThinkingMaxEffort` | `max` | `xhigh` | `:auto` 选择器（此处为 `modelRoles.task`）的档位上限 | 允许分类器在它判定为特殊的回合使用 `max` |
-| `modelProviderOrder` | `anthropic`、`openai-codex`、`antigravity`、`cpa-office-wdkig`、`stencil` | `[]` | 同一个裸模型 id 存在于多个 provider 时的优先顺序 | 裸 id 按此顺序解析到 `agent/models.yml` 中经网关路由的 provider；内置的 `stencil` provider（omp pass）排在最后 |
-| `retry.fallbackChains.web` | 28 个候选 | `{}` | `web` 角色失败或不可用时按序回退：Perplexity；经三条 Google 路由的 Gemini 2.5 Flash；Claude Haiku 4.5；GPT-5.6 Luna；Grok 4.5；17 个 `web/*` 搜索后端（Z.ai、TinyFish、Jina、Kagi、Tavily、Firecrawl、Brave、Kimi、Parallel、Synthetic、SearXNG、Startpage、DuckDuckGo、Ecosia、Google、Mojeek、public）；经 Codex 的 GPT-5.6/GPT-5.5；经 xAI OAuth 的 Grok；Ollama | 搜索逐级降级而不是直接失败：不可用的候选（例如缺少凭据）会被跳过。omp 加载时会把旧的 `openai-codex/gpt-5.6` 和 `openai-codex/gpt-5.5` 规范化为 `openai-codex/gpt-5.6-sol`，实际生效 27 个候选 |
+| `providers.autoThinkingMaxEffort` | `max` | `xhigh` | `:auto` 选择器（各预设的 `task` 角色与 `sonic` 覆盖项）的档位上限 | 允许分类器在它判定为特殊的回合使用 `max` |
+| `providers.cacheRetention` | `long` | `auto` | 向支持的 provider 请求的提示词缓存保留时长 | 停顿较久后仍能命中缓存前缀 |
+| `providers.cacheWarming` | `off` | `idle` | 开启时会在缓存条目即将过期前刷新它 | 会话空闲时不发送后台请求 |
+| `modelProviderOrder` | `anthropic`、`openai-codex`、`antigravity`、`cpa-office-wdkig`、`stencil` | `[]` | 同一个裸模型 id 存在于多个 provider 时的优先顺序 | 裸 id 优先解析到 `agent/models.yml` 中经网关路由的 provider；内置的 `stencil` provider（omp pass）排在最后。`antigravity` provider 已注释掉，此项对它不起作用 |
+| `retry.fallbackChains.web` | 18 个候选 | `{}` | `web` 角色失败或不可用时按序尝试的 `web/*` 搜索后端：Perplexity、Z.ai、TinyFish、Jina、Kagi、Tavily、Firecrawl、Brave、Kimi、Parallel、Synthetic、SearXNG、Startpage、DuckDuckGo、Ecosia、Google、Mojeek、public | 搜索逐级降级而不是直接失败：不可用的候选（例如缺少凭据）会被跳过 |
 
 ### 子代理
 
 | 键 | 值 | 默认值 | 作用 | 原因 |
 |---|---|---|---|---|
 | `task.maxConcurrency` | `32` | 相同 | 同时运行的子代理上限 | 固定默认值；允许大范围并行 |
-| `task.maxRecursionDepth` | `2` | 相同 | 子代理可再派生子代理的层数 | 固定默认值 |
+| `task.maxRecursionDepth` | `2` | `1` | 子代理可再派生子代理的层数 | 允许子代理委派查找工作，例如 `fixer` 启动 `scout` |
+| `task.workerThreads` | `8` | `4` | 子代理工作线程上限；并发达到 9 个子代理时启用第一个 | 为大范围并行留出余量 |
+| `task.agentModelOverrides` | `{sonic: "gpt-6.2-sol:auto", task: "gpt-6.2-astra:xhigh"}` | `{}` | 固定 `sonic` 与通用 `task` 子代理的模型，不随预设变化 | 这两类委派工作始终使用 Codex 模型 |
+| `task.perCallModel` | `eval` | `off` | Eval 的 `agent()` 调用可用精确选择器指定模型，`task` 工具不可以 | 脚本化的并行任务仍可选择模型 |
+| `task.autoParallel` | `suggest` | `off` | 由 `judge` 角色指出新提示中哪些部分可以并行 | 提示值得委派的工作 |
+| `task.structured` | `false` | 相同 | 子代理忽略输出 schema，除非其定义主动启用 | 固定默认值 |
 | `task.enableEffort` | `true` | `false` | 开放单个任务的 `effort` 参数（`lo`、`med`、`hi`） | 调用方可按子任务调整推理强度 |
 | `task.enableLsp` | `true` | `false` | 子代理可以使用 `lsp` 工具 | 在委派的代码工作中，定义、引用和诊断信息值得额外的 token |
 | `task.isolation.enabled` | `true` | `false` | 允许 `isolated: true` 的任务在克隆的 worktree 中工作，成功的改动再应用回来 | 多个子代理并行改代码时互不干扰同一份检出 |
 | `isolation.backend` | `auto` | 相同 | 克隆后端：`apfs`、`btrfs`、`zfs`、`reflink`、`overlayfs`、`projfs`、`block-clone` 或 `rcopy` | 固定默认值；由 omp 选择可用的最佳后端 |
-| `task.prewalk` | `true` | `false` | 通用 `task` 子代理先用解析到的模型规划并开始实现，第一次编辑或写入时交接给 `smol` 角色 | 贵模型负责思考，便宜模型负责落笔 |
+| `task.prewalk` | `false` | 相同 | 开启时，通用 `task` 子代理会在第一次编辑或写入时交接给 `smol` 角色 | 固定默认值；规划与编辑由同一个模型完成 |
 | `task.agentAdvisor` | `{task: "on"}` | `{}` | 为通用 `task` 子代理配一个 advisor（`advisor` 角色） | 子代理无人值守地运行，审阅者能发现没人实时看到的错误 |
 | `task.softRequestBudget` | `200` | 相同 | 每次子代理运行在收到收尾提醒前可发出的请求数，达到 1.5 倍时强制停止 | 固定默认值 |
 | `task.softRequestBudgetNotice` | `true` | 相同 | 发送上述收尾提醒 | 固定默认值 |
-| `task.showResolvedModelBadge` | `true` | `false` | 在任务组件中显示每个子代理实际使用的模型 | 角色别名、prewalk 交接与回退会让实际模型不直观 |
+| `task.showResolvedModelBadge` | `true` | `false` | 在任务组件中显示每个子代理实际使用的模型 | 角色别名、模型覆盖与回退会让实际模型不直观 |
 
 ### Advisor
 
 | 键 | 值 | 默认值 | 作用 | 原因 |
 |---|---|---|---|---|
-| `advisor.enabled` | `true` | `false` | 由第二个模型（`advisor` 角色，GPT-6 Astra）审阅主回合并注入意见 | 对主模型的工作做独立审阅 |
+| `advisor.enabled` | `true` | `false` | 由第二个 agent（`advisor` 角色，`claude-best` 下为 Claude Opus 5.6）审阅主回合并注入意见 | 对主 agent 的工作另做一次审阅 |
 | `advisor.syncBacklog` | `"3"` | `off` | 待处理的审阅达到 3 条及以上时暂停主 agent，最长 30 秒 | 让意见在仍然相关时送达；上限避免长时间卡住 |
 | `tier.advisor` | `inherit` | `none` | advisor 跟随主 agent 当前按模型家族设置的服务等级 | 开启 `/fast` 的会话会得到同样快的 advisor |
 
@@ -310,7 +334,13 @@ omp 在 `agent/tools/` 中发现的自定义工具工厂（`CustomToolFactory`�
 | 键 | 值 | 默认值 | 作用 | 原因 |
 |---|---|---|---|---|
 | `compaction.enabled` | `true` | 相同 | 自动维护上下文 | 固定默认值 |
-| `compaction.methodOrder` | `[remote, soft]` | `[remote, snapcompact, handoff, shake, soft]` | 先用 provider 原生的服务端压缩，再用模型原地总结 | 只保留两条基于文本的压缩路径；不使用位图归档（`snapcompact`）、交接文档（`handoff`）和 `shake` 删减 |
+| `compaction.methodOrder` | `[remote, handoff, spotlight, snapcompact, shake, smolscan, soft]` | `[remote, handoff, snapcompact, spotlight, shake, smolscan, soft]` | 依次尝试的压缩方法；不可用或失败时换下一个 | 与默认顺序的唯一区别是 Spotlight 先于位图归档（`snapcompact`） |
+| `compaction.experimentalContextManagement` | `true` | `false` | 跨上下文窗口保留持久笔记与可搜索的原始历史（`context_notes`、`new_context`） | 切换上下文窗口后仍保留决策与进度 |
+| `compaction.thresholdPercent` | `-1` | 相同 | 使用基于预留量的阈值；1M 窗口的模型在 690K token 时压缩 | 固定默认值 |
+| `compaction.idleEnabled` | `true` | 相同 | 空闲会话超过 `compaction.idleThresholdTokens` 时压缩 | 固定默认值 |
+| `compaction.idleThresholdTokens` | `690000` | `200000` | 触发空闲压缩的上下文大小 | 等于 1M 窗口模型的普通阈值，空闲压缩不会抢先触发；较小的窗口（如 `gpt-6.3-astra` 的 272K）达不到该值 |
+| `compaction.idleTimeoutSeconds` | `600` | `300` | 空闲多久后压缩；使用 1 小时提示词缓存时，改为在缓存过期前执行 | 允许更长的停顿 |
+| `spotlight.experiment.enabled` | `true` | `false` | 用 Stencil Spotlight 裁剪工具输出、排序查找结果并压缩上下文 | 减少工具输出的 token；`compaction.methodOrder` 中的 `spotlight` 依赖它 |
 | `contextPromotion.enabled` | `false` | 相同 | 溢出时切换到模型的 `contextPromotionTarget` | `models.yml` 没有设置 `contextPromotionTarget`；溢出由压缩处理 |
 | `memory.backend` | `hindsight` | `off` | 远程 Hindsight 记忆：`recall`、`retain`、`reflect` 工具，以及自动召回与保存 | 跨项目共享的长期记忆，由 `hindsight/` 中的本地容器提供 |
 | `hindsight.apiUrl` | `http://127.0.0.1:8888` | `http://localhost:8888` | Hindsight 地址 | 与 `hindsight/compose.yaml` 一致：端口只发布在 IPv4 回环地址上 |
@@ -338,7 +368,7 @@ omp 在 `agent/tools/` 中发现的自定义工具工厂（`CustomToolFactory`�
 | `security.enabled` | `true` | `false` | 安全扫描工具与只读的 `security://` 命名空间 | 按需做漏洞审查 |
 | `speechgen.enabled` | `true` | `false` | `tts` 工具：通过本地 Kokoro 或 xAI Grok Voice 生成语音文件 | 按需输出语音 |
 | `speech.enhanced` | `true` | `false` | 朗读输出前，先用 tiny/smol 模型把它改写成口语化文本 | 为朗读功能预先配置；朗读本身（`speech.enabled`）仍关闭 |
-| `bash.autoBackground.enabled` | `true` | 相同 | 长时间运行的 Bash 命令转入后台，稍后回报结果 | 固定默认值 |
+| `disassembler.backend` | `ghidra` | `auto` | `read` 与 Eval 的 `dsm` 进行二进制分析时使用的后端 | 始终使用 Ghidra，即使装有 IDA Pro |
 | `bashInterceptor.enabled` | `true` | `false` | 拦截与专用工具重复的 shell 命令（如 `cat`、`grep`） | 专用工具返回结构化输出，并让文件访问受审批机制约束 |
 | `providers.fetch` | `auto` | 相同 | URL 读取后端顺序：native、trafilatura、lynx、parallel、firecrawl、jina | 固定默认值 |
 | `providers.openaiWebsockets` | `auto` | 相同 | Codex 的 WebSocket 传输遵循模型默认设置 | 固定默认值 |
@@ -349,31 +379,36 @@ omp 在 `agent/tools/` 中发现的自定义工具工厂（`CustomToolFactory`�
 |---|---|---|---|---|
 | `features.unexpectedStopDetection` | `smart` | `mechanical` | 对没有可见输出的停止自动重试，并用小模型对纯文本停止做分类 | 减少长时间自主运行中的无声停顿 |
 | `autoResume` | `false` | 相同 | 启动新会话，而不是恢复上一个会话 | 固定默认值；需要时用 `/resume` 显式恢复 |
-| `startup.checkUpdate` | `false` | `true` | 启动时不检查更新 | omp 通过 pacman（`oh-my-pi` 软件包）更新 |
+| `startup.checkUpdate` | `false` | `true` | 启动时不检查更新 | omp 的安装由 Tern 管理 |
+| `update.auto` | `false` | 相同 | omp 不在后台自行更新 | 固定默认值；omp 的安装由 Tern 管理 |
+| `startup.showSplash` | `false` | 相同 | 启动时不显示动画开屏 | 固定默认值 |
 | `marketplace.autoUpdate` | `notify` | 相同 | 启动时检查插件市场更新并提示 | 固定默认值；不会静默安装 |
 | `collab.autoStart` | `off` | 相同 | 只有执行 `/collab` 时才共享会话 | 固定默认值；不会隐式公开任何内容 |
-| `dev.autoqaConsent` | `granted` | `unset` | 预先同意自动上报工具问题（`xd://report_issue`，发送到 `qa.omp.sh`） | 工具缺陷可直接反馈给上游，不会弹出打断会话的确认 |
-| `setupVersion` | `2` | `0` | omp 写入的内部标记，没有界面或说明 | 保持不变 |
+| `dev.autoqaConsent` | `granted` | `unset` | 预先同意自动上报工具问题（`report_issue`，发送到 `qa.omp.sh`） | 工具缺陷可直接反馈给上游，不会弹出打断会话的确认 |
+| `setupVersion` | `3` | `0` | omp 写入的内部标记，没有界面或说明 | 保持不变 |
 
 ### 外观
 
 | 键 | 值 | 默认值 | 作用 | 原因 |
 |---|---|---|---|---|
-| `theme.dark`、`theme.light` | `titanium`、`light` | 相同 | 深色与浅色终端使用的主题 | 固定默认值 |
 | `symbolPreset` | `nerd` | `unicode` | 图标使用 Nerd Font 字形 | 图标更丰富；需要 Nerd Font 或支持 Glyph Protocol 的终端 |
 | `statusLine.preset` | `nerd` | `default` | 信息最全、带 Nerd Font 图标的状态栏 | 与 `symbolPreset` 保持一致 |
 | `statusLine.separator` | `powerline-thin` | 相同 | 分段分隔符 | 固定默认值 |
 | `statusLine.transparent` | `true` | `false` | 状态栏使用终端背景色，并去掉 powerline 端帽 | 与终端主题融为一体 |
 | `composer.shape` | `rule` | `band` | “Top Rule Dock”：输入框上方一条横线，状态信息停靠其上 | 布局偏好 |
+| `composer.tokenRate` | `true` | `false` | 生成时实时显示每秒 token 数 | 便于发现输出缓慢或停滞 |
+| `composer.providerIcon` | `true` | `false` | 在模型名前显示 provider 图标 | 一眼看出会话由哪个 provider 提供 |
+| `input.bareSlashCommands` | `true` | `false` | 输入完整命令名时可省略 `/`；会话已有消息时需再按一次 Enter | 更快输入命令 |
+| `spelling.autocomplete` | `auto` | 相同 | 行内单词补全 | 固定默认值 |
 | `display.shimmer` | `classic` | 相同 | 加载动画 | 固定默认值 |
-| `display.showTokenUsage` | `true` | `false` | 在助手消息上显示每回合 token 用量 | 大多数角色以 `max` 运行，需要看到成本 |
+| `display.usage.items` | `turn.time`、`turn.tokens`、`turn.cost`、`request.stamp`、`request.input`、`request.output`、`request.cache`、`request.ttft`、`request.rate` | 三个 `turn.*` 项 | 每回合一行用量，并在每次请求下另加一行 | 按请求查看成本、缓存命中与速度 |
 | `display.subagentLivePreview` | `true` | `false` | 显示每个固定子代理当前的工具调用 | 跟踪并行任务进度 |
 | `hideThinkingBlock` | `false` | 相同 | 保持显示思考块 | 固定默认值 |
-| `tui.mouse` | `true` | `false` | 点击即可聚焦子代理卡片与 HUD 行；原生文本选择改为 Shift+拖动 | 用鼠标浏览运行中的子代理 |
+| `tui.mouse` | `false` | 相同 | 不捕获鼠标，保留终端原生的文本选择 | 固定默认值 |
 
 ## agent/models.yml
 
-`models.yml` 只定义 provider 与模型元数据，角色分配位于 `config.yml`（`modelRoles`）。omp 会把本文件与内置目录合并：内置 provider 的条目覆盖其路由，新的 provider id 则新增自定义 provider。
+`models.yml` 只定义 provider 与模型元数据，角色分配位于 `config.yml`（`modelPresets`）。omp 会把本文件与内置目录合并：内置 provider 的条目覆盖其路由，新的 provider id 则新增自定义 provider。
 
 ### 结构
 
@@ -409,11 +444,10 @@ providers:
 | Provider | 类型 | 端点 | API | 凭据 | 模型 |
 |---|---|---|---|---|---|
 | `anthropic` | 覆盖内置 provider | `cpa.a-minos.org` 网关 | `anthropic-messages` | `AMINOS_API_KEY`，以 Bearer 发送 | 内置 Anthropic 目录 |
-| `antigravity` | 自定义 provider | `cpa.a-minos.org/v1beta` | `google-generative-ai` | `AMINOS_API_KEY`，以 Bearer 发送 | `claude-sonnet-5-5-high`、`claude-opus-5-5-high`、`gemini-4-argon-high`、`gemini-3.8-flash-high`、`gemini-3.5-flash-lite`、`gemini-3.1-flash-lite`、`gemini-3-flash`、`gpt-oss-120b-medium`，以及图像模型 `gemini-3.1-flash-image`（`kind: image`） |
-| `openai-codex` | 覆盖内置 provider | `cpa.dev-supranett.space/backend-api` | 内置（`openai-codex-responses`） | `SUPRANETT_API_KEY` | 内置 Codex 目录，例如 `gpt-6.3-astra`，供顶层 `modelRoles` 与 `gpt-best` 预设使用 |
+| `openai-codex` | 覆盖内置 provider | `cpa.dev-supranett.space/backend-api` | 内置（`openai-codex-responses`） | `SUPRANETT_API_KEY` | 内置 Codex 目录，例如 `gpt-6.3-astra`，供 `gpt-best`、`claude-budget` 预设与 `task.agentModelOverrides` 使用 |
 | `cpa-office-wdkig` | 自定义 provider | `cpa.office.wdkig.com:8443/v1` | `openai-responses` | `STUDIO26F_API_KEY` | 四个模型，见下表 |
 
-`antigravity` 有意使用独立的 provider id。正如文件中的注释所说，这样可以把网关的 CLIProxyAPI 模型 id 与 omp 原生的 `google-antigravity` OAuth 路由区分开。它的条目只写了 `id`，元数据由 omp 从内置参考模型补全。
+文件中还保留了一个已注释掉的 `antigravity` provider（`cpa.a-minos.org/v1beta`），目前不生效。它使用独立的 provider id，以便把网关的 CLIProxyAPI 模型 id 与 omp 原生的 `google-antigravity` OAuth 路由区分开。
 
 `cpa-office-wdkig` 完整声明了每个模型：
 
@@ -424,35 +458,18 @@ providers:
 | `ernie-5.5-flash-preview` | ERNIE 5.5 Flash Preview | 文本 | 1,048,576 | 131,072 | low、medium、high（默认 high） | 必须指定档位 |
 | `kimi-k3.1-pro` | Kimi K3.1 Pro | 文本、图像 | 1,048,576 | 131,072 | low、high、max（默认 max） | 必须指定档位；元数据参照内置 `moonshot` 条目；`compat`：`statefulResponses: false`（网关不保留 `previous_response_id` 历史，改为重放完整上下文） |
 
-**为什么这样设计：** 流量经过三个 API 网关，每个网关对应一把密钥：Anthropic 与 Google 系模型走 `cpa.a-minos.org`，Codex 走 `cpa.dev-supranett.space`，omp 目录中没有的模型走 `cpa.office.wdkig.com`。覆盖内置的 `anthropic` 与 `openai-codex` provider，可以保留 omp 精选目录中的元数据（窗口、价格、推理档位），只改变路由与凭据。目录中没有的模型则写成完整的自定义条目。
+**为什么这样设计：** 流量经过三个 API 网关，每个网关对应一把密钥：Anthropic 模型走 `cpa.a-minos.org`，Codex 走 `cpa.dev-supranett.space`，omp 目录中没有的模型走 `cpa.office.wdkig.com`。Gemini 模型来自内置的 `stencil` provider，无需在此声明。覆盖内置的 `anthropic` 与 `openai-codex` provider，可以保留 omp 精选目录中的元数据（窗口、价格、推理档位），只改变路由与凭据。目录中没有的模型则写成完整的自定义条目。
 
 ## browser-relay/extension/
 
-“OMP Browser Relay” Chrome 扩展（Manifest V3，版本 0.1.0，MIT 许可，作者 Stencil Labs），由 `omp browser-relay install` 生成，该命令的默认安装目录正是 `~/.omp/browser-relay/extension`。它让 omp 的 Eval `browser` API 通过本地 Chrome DevTools Protocol（CDP）中继，操作你日常使用的 Chrome 配置中的标签页，并沿用其中的登录状态与 cookie。
-
-| 文件 | 作用 |
-|---|---|
-| `manifest.json` | 权限 `debugger`、`tabs`、`tabGroups`、`storage`、`alarms`；后台 service worker；选项页 |
-| `background.js` | 中继客户端：WebSocket 连接、RPC 处理、事件转发 |
-| `options.html`、`options.js` | 设置中继端口（默认 9224）与可选令牌的页面 |
-| `LICENSE`、`THIRD-PARTY-NOTICES.txt` | omp 的 MIT 许可证与汇总的第三方声明 |
-
-工作方式：
-
-1. service worker 连接 `ws://127.0.0.1:<port>/ext`，设置了令牌时附加 `?token=…`。工具栏徽标显示 `on` 或 `off`；点击图标打开选项页。
-2. 连接后发送 `hello`，包含持久化的实例 id、浏览器版本、所有标签页以及已附加调试器的标签页。之后每 20 秒发送一次心跳，断线后以 1 秒到 10 秒的退避重连；Chrome 挂起 worker 后，每 30 秒触发的 alarm 会重新建立连接。
-3. 执行中继下发的 RPC：附加与分离调试器（`attach`/`detach`，CDP 1.3）、发送 CDP 命令（`send`，含子会话）、`createTab`、`removeTab`、`activateTab`，以及把可控标签页归入或移出带标题的标签组（`group`/`ungroup`）。
-4. 把 CDP 事件、调试器分离以及标签页创建、更新、关闭事件转发给中继。连接断开时，解散 omp 的标签组。
-
-使用方法：
+omp 的 Chrome 扩展。它让 Eval 的 `browser` API 操作你日常使用的 Chrome 配置中的标签页，并沿用其中的登录状态与 cookie。该目录由 omp 生成并保持同步，因此已被 Git 忽略：
 
 ```bash
-omp browser-relay install        # 重新生成本目录并打印安装步骤
-omp browser-relay                # 在 127.0.0.1:9224 上运行中继
-omp browser-relay -p 9333 --token s3cret
+omp browser-relay install        # 生成扩展，在 Chrome 中登记并添加其 native host
+omp browser-relay sync           # 同步所有已登记的扩展目录
 ```
 
-在 `chrome://extensions` 中开启开发者模式，选择“加载已解压的扩展程序”并指向本目录；选项页中的端口和令牌必须与中继的启动参数一致。`config.yml` 保持 `browser.relay` 为 `false`，因此只有调用时传入 `app: { relay: true }` 或设置了 `PI_BROWSER_RELAY=1`，会话才会使用中继；若设为 `browser.relay: true`，中继会成为默认浏览器后端，并在 browser prelude 需要时由 omp 自动启动中继服务。`debugger` 权限让驱动中继的一方完全控制已附加的标签页。扩展只连接 `127.0.0.1`，`--token` 则让中继拒绝没有出示令牌的扩展。
+`config.yml` 保持 `browser.relay` 为 `false`，因此只有调用时传入 `app: "relay"`，会话才会使用中继。扩展的 `debugger` 权限让驱动中继的一方完全控制已附加的标签页。
 
 ## plugins/
 
@@ -460,10 +477,12 @@ omp browser-relay -p 9333 --token s3cret
 
 | 文件 | 作用 |
 |---|---|
-| `package.json` | 插件依赖，由 omp 内置的 Bun 安装 |
+| `package.json` | 从 GitHub 安装的插件（`omp-keysmith`、`china-targeted-resume-plugin`），由 omp 内置的 Bun 安装 |
 | `bun.lock` | 锁定的提交：`omp-keysmith#e1e092a`、`china-targeted-resume-plugin#da9cc56`（以及 `ajv`、`ajv-formats`） |
-| `omp-plugins.lock.json` | 运行时状态：两个插件均已启用，使用默认功能集（`enabledFeatures: null`），没有插件设置 |
+| `omp-plugins.lock.json` | 运行时状态：四个插件均已启用，使用默认功能集（`enabledFeatures: null`），没有插件设置 |
 | `cache/marketplaces/` | 插件市场目录缓存（已忽略） |
+
+四个插件中有两个是指向本地目录的符号链接，因此不在 `package.json` 中：`omp-session-board`（来自 `~/coding/OtherProjects/omp-session-board`）和 `omp-usage`（来自 Tern 的插件目录 `~/.config/tern/plugins/omp-usage`）；后者读取 `agent/usage-sources.json`。
 
 ### omp-keysmith（0.1.1）
 
@@ -481,13 +500,14 @@ omp browser-relay -p 9333 --token s3cret
 - 每个阶段都由类型化工具把关：`resume_discover_structure`、`resume_read_source_slice`、`resume_validate_source_map`、`resume_validate_role_ir`、`resume_validate_evidence_ir`、`resume_lock_approved_claims`、`resume_compose_variants`、`resume_render_variants`、`resume_inspect_variants`、`resume_write_growth_roadmap`。插件还捆绑了若干 agent 与 `china-targeted-resume` 技能。
 - 需要 OMP 17.3.7+ 与 Bun 1.3+；完整生成流程还需要 `uv`、Python 3.14+、Playwright Chromium 和一款 CJK 字体。
 
-仓库根目录的 `marketplaces.json` 登记了 `claude-plugins-official` 插件市场（`anthropics/claude-plugins-official`）。目前没有安装任何市场插件；`marketplace.autoUpdate: notify` 只提示更新。
+仓库根目录的 `marketplaces.json` 登记了两个插件市场：`claude-plugins-official`（`anthropics/claude-plugins-official`）与 `omp-extensions-233`（`233Official/omp-extensions`）。目前没有安装任何市场插件；`marketplace.autoUpdate: notify` 只提示更新。
 
 ## 其他文件
 
 | 路径 | 说明 |
 |---|---|
-| `agent/mcp.json` | MCP 服务器：`blender`（`uvx --python 3.11 blender-mcp`，只用 uv 管理的 Python，需要安装 `uv`）与 `boss-agent-cli`（本地程序 `~/.local/bin/boss-mcp`，BOSS 直聘求职者角色，超时 120 秒）。可执行文件缺失时，omp 会跳过该服务器 |
+| `agent/mcp.json` | MCP 服务器：`gpu-roster`（HTTP + OAuth，`roster.dev-supranett.space`）、`blender`（`uvx --python 3.11 blender-mcp`，只用 uv 管理的 Python，需要安装 `uv`）、`boss-agent-cli`（本地程序 `~/.local/bin/boss-mcp`，BOSS 直聘求职者角色，超时 120 秒）、`figma`（`npx figma-developer-mcp@0.13.2`，使用 `FIGMA_API_KEY`）、`solidcraft`（`solidcraft-cli mcp`）与 `himalaya`（邮件，本地 Node.js 构建）。可执行文件缺失时，omp 会跳过该服务器 |
+| `agent/usage-sources.json` | `omp-usage` 插件读取的额度来源：三个网关的 CPA Keeper 端点，密码取自环境变量 |
 | `agent/.clawhub/lock.json` | ClawHub 锁文件，记录来自 `yanranxiaoxi` 的 `easyeda-api` 1.1.3 |
 | `hindsight/compose.yaml` | 以 `omp-hindsight` 容器运行 Hindsight 0.9.2（`ghcr.io/vectorize-io/hindsight`）：端口 8888 与 9999 绑定在 `127.0.0.1`；事实抽取与 mental model 刷新使用 LLM `gpt-6-luna`，经网关 Responses 端点 `cpa.studio26f.org/v1` 访问（`STUDIO26F_API_KEY`）；数据存放在 `omp-hindsight-data` 卷中；随 Docker 守护进程自动重启（`restart: unless-stopped`） |
 | `hindsight/migrate_mnemopi.py` | 失败即停、可断点续跑的 Mnemopi → Hindsight 迁移脚本：`prepare`、`import --phase canary/all`、`verify`、`finalize`；测试位于 `test_migrate_mnemopi.py`。运行目录（`migrations/`）与 `.env` 已忽略 |
@@ -503,5 +523,4 @@ omp config list --scope=global     # agent/config.yml 设置的键（解析后�
 omp config get <key>               # 单个键的生效值
 omp models                         # 应用 models.yml 后各 provider 的聊天模型
 omp plugin list && omp plugin doctor
-omp browser-relay -v               # 运行中继并记录流量日志
 ```
