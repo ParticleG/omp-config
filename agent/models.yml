@@ -1,7 +1,7 @@
 # OMP Model & Provider Configuration
 providers:
   anthropic:
-    baseUrl: https://cpa.a-minos.org
+    baseUrl: https://ai.a-minos.org
     api: anthropic-messages
     auth: apiKey
     apiKey: AMINOS_API_KEY
